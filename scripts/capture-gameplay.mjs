@@ -58,7 +58,7 @@ try{
    }
    if(Date.now()-heart>1200){heart=Date.now();await Promise.all(friends.map(q=>state(q)))}
   }else if(s.phase==="break"||s.phase==="finished"){
-   assert.ok(s.last.imploded);assert.equal(s.players.find(p=>p.id===host.id).earned,0);await wait(2800);break
+   assert.ok(s.last.imploded);assert.equal(s.players.find(p=>p.id===host.id).earned,0);await page.waitForFunction(()=>document.querySelector("#ocean").classList.contains("boom"));await wait(2700);await page.screenshot({path:dir+"/implosion.png"});break
   }
   await wait(100);
  }
@@ -66,7 +66,9 @@ try{
  const sound=await page.evaluate(()=>window.endDemoAudio());assert.ok(sound,"Audio captured");await writeFile(dir+"/sound.webm",Buffer.from(sound,"base64"));assert.deepEqual(errors,[]);
  await context.close();const raw=await video.path();
  // Keep one continuous real game recording. Sync the actual recorded WebAudio to the captured browser video.
- const offset=Math.max(0,(audioStart-recStart)/1000);
- execFileSync("ffmpeg",["-y","-ss",offset.toFixed(3),"-i",raw,"-i",dir+"/sound.webm","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","fast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","+faststart","-shortest",dir+"/under-pressure-gameplay.mp4"],{stdio:"inherit"});
+ const duration=path=>Number(execFileSync("ffprobe",["-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",path],{encoding:"utf8"}).trim());
+ const videoDuration=duration(raw),audioDuration=duration(dir+"/sound.webm");const offset=Math.max(0,videoDuration-audioDuration);
+ console.log("End-aligned capture",JSON.stringify({videoDuration,audioDuration,offset,wallOffset:(audioStart-recStart)/1000}));
+ execFileSync("ffmpeg",["-y","-ss",offset.toFixed(3),"-i",raw,"-i",dir+"/sound.webm","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","fast","-crf","21","-pix_fmt","yuv420p","-af","loudnorm=I=-19:TP=-2:LRA=9,apad","-ar","48000","-c:a","aac","-b:a","128k","-movflags","+faststart","-shortest",dir+"/under-pressure-gameplay.mp4"],{stdio:"inherit"});
  const probe=execFileSync("ffprobe",["-v","error","-show_entries","stream=codec_type,codec_name:format=duration","-of","json",dir+"/under-pressure-gameplay.mp4"],{encoding:"utf8"});console.log(probe);assert.ok((await stat(dir+"/under-pressure-gameplay.mp4")).size>10000);
 }finally{if(browser)await browser.close();server.kill()}

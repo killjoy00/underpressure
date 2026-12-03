@@ -25,5 +25,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: under-pressure-gameplay-video
-          path: gameplay-preview/under-pressure-gameplay.mp4
+          path: |
+            gameplay-preview/under-pressure-gameplay.mp4
+            gameplay-preview/implosion.png
           if-no-files-found: error
