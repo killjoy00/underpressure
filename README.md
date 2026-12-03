@@ -11,7 +11,7 @@ Run with Node 22 or later: `npm start`. Open http://localhost:3000, create a roo
 ## Platform path
 One mobile-first browser client and authoritative Node server; package the bundled client using Capacitor 8 for iOS/Android; online requires a configured public HTTPS game endpoint, with shared standalone matchmaking. Roblox uses independent native Roblox servers, but the same design rules.
 
-Prototype only: single-process in-memory rooms and HTTP polling, no accounts, public matchmaking, persistence, moderation, sound, store signing, deployment, or production load-test yet. Use private playtests; do not expose as a hardened public service. Room capacities are configurable targets, not verified concurrency claims. Next: native signing, real device multiplayer, public hosting, load tests, spectator reactions, polished animations and audio.
+Prototype only: single-process in-memory rooms and HTTP polling, no accounts, server-side persistent match storage, free-text chat, store signing, deployment, or production load-test yet. Use private playtests; do not expose as a hardened public service. Room capacities are configurable targets, not verified concurrency claims. Next: native signing, real device multiplayer, public hosting, load tests, spectator reactions, polished animations and audio.
 
 ## Native test builds
 
@@ -19,3 +19,7 @@ App Store name: **Under Pressure: Deep Trouble**; iOS/Android ID: `com.rsm.under
 
 ## Social game
 Select an animal and suit, find a public room or create a private room, and play six dives. Preset messages are public bluffing only; real choices remain private. Escaped crew can cheer or taunt. Last aboard gets a spotlight, an audio cue and an explicit outcome, with no scoring privilege. Live standings show rank movement; the match ends with podium and cosmetic awards. Offline practice features named bots with personalities. Sound, vibration and tutorial controls are included. Online hosting and mobile store signing remain separate.
+
+## Expedition log and rescue deck
+
+Six cosmetic excursion backdrops, reactive animal animation, a rescue deck that tracks escaped players and lets spectators spotlight the remaining crew, and a per-dive scorecard. The logbook records up to 100 completed matches on this device with practice/online filters and cosmetic milestones. These records do not affect competition. Player appearance remains selectable and the cabin always renders the actual active roster.
