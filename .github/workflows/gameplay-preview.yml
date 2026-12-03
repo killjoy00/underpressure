@@ -1,0 +1,28 @@
+name: Gameplay preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/capture-gameplay.mjs"
+      - ".github/workflows/gameplay-preview.yml"
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: command -v ffmpeg && command -v ffprobe
+      - run: node scripts/capture-gameplay.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: under-pressure-gameplay-video
+          path: gameplay-preview/under-pressure-gameplay.mp4
+          if-no-files-found: error
