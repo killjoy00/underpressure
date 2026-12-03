@@ -171,3 +171,6 @@ A deliberate escape earns +1 Solo Launch when it is the only escape at that chec
 
 ### Acoustic and storybook polish — owner feedback
 Remove all recurring wave, air and splash beds. Use bundled CC0 recordings of real nylon guitar and upright piano, a gently swung chamber-music arrangement with warm chords, original short non-noise wood/pop/creak/whump foley, and event-only damage audio. Mute stops existing voices. Avoid both wave noise and metallic pings. Render softly rounded window trim, painted warm colors, layered sunlit caustics and a ray, stitched plush cushions and improved faces. No gameplay changes.
+
+### Quiet acoustic mix
+Owner feedback: remove audio clutter. Use a sparse monophonic fingerstyle guitar melody with rests and no accompaniment; no ambient or emote audio. One mutually exclusive outcome cue; stop/duck music before effects, use only one quiet last-second warning when undecided, occasional single creak on depth-stage transitions, no survivor or dive-start stingers. Final results take precedence over simultaneous outcome cues. Keep real acoustic assets and gameplay unchanged.
