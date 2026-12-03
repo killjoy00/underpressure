@@ -18,7 +18,7 @@ export function botProfile(i){const p=personalities[(i-1)%personalities.length];
 function resetStats(p){p.total=0;p.earned=0;p.deepest=0;p.early=0;p.implosions=0;p.soloEscapes=0;p.closeCalls=0;p.soloLaunches=0;p.basePoints=0;p.closeCallBonus=0;p.soloLaunchBonus=0;p.status="ready";p.previousRank=null;p.rank=null;p.dives=[]}
 export function standings(players){const sorted=[...players].filter(p=>p.status!=="spectator").sort((a,b)=>b.total-a.total||a.id.localeCompare(b.id));return sorted.map((p,i)=>({id:p.id,rank:i&&p.total===sorted[i-1].total?sorted.findIndex(q=>q.total===p.total)+1:i+1}))}
 export class Match{
- constructor({capacity=100,turnMs=6500,breakMs=4000,rounds=6,random=Math.random,riskRandom=random,publicRoom=false}={}){
+ constructor({capacity=100,turnMs=6500,breakMs=20000,rounds=6,random=Math.random,riskRandom=random,publicRoom=false}={}){
   Object.assign(this,{capacity,turnMs,breakMs,rounds,random,riskRandom,publicRoom,players:new Map(),phase:"lobby",match:0,round:0,turn:0,started:0,deadline:0,revision:0,last:null,choices:new Map(),host:null,messages:[],messageId:0,lastReaction:new Map(),queueDeadline:0,solo:null,soloOutcome:null});
  }
  add(id,name,bot=false,identity={},personality=""){

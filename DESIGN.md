@@ -191,3 +191,6 @@ Give every dive a distinct illustrated world: sunlit kelp forest and ray, candy 
 
 ### Interactive crew lounge
 In party lobbies and rematches, the actual connected roster has personal animal portraits (first 12; all remaining players listed), host/bot labels, player count, explicit party code and share/copy controls, quick locker access and a friendly wave. Public rooms and offline practice have appropriate distinct guidance. The lounge disappears during decisions, and training is isolated. The real browser smoke test checks the live joining roster and wave from a second authenticated client. No scoring or hidden risk changes.
+
+### Round intermission
+Twenty seconds between completed dives (five intermissions per six-dive expedition). Decision windows remain 6.5 seconds. No intermission after the last dive or the single-dive training lesson.
