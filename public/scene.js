@@ -60,7 +60,7 @@ export class DiveScene{
   oceanLife(c,depth,t,stress);
  const age=(now-this.impact)/1000;
   if(!failed||age<.32){
-  c.save();const drift=this.motion?0:Math.sin(t*1.6)*5;const shake=!this.motion&&stress>.48?Math.sin(t*35)*stress*3:0;c.translate(0,drift+shake);const solo=s.phase==="dive"&&s.players.filter(p=>p.status==="aboard").length===1;const zoom=lobby?.84:solo?1.19:1.10;c.translate(500,295);c.scale(zoom,zoom);c.translate(-500,-295);
+  c.save();const drift=this.motion?0:Math.sin(t*1.6)*5;const shake=!this.motion&&stress>.48?Math.sin(t*35)*stress*3:0;c.translate(0,drift+shake);const solo=s.phase==="dive"&&s.players.filter(p=>p.status==="aboard").length===1;const zoom=lobby ? .84 : solo ? 1.25 : 1.14;c.translate(500,295);c.scale(zoom,zoom);c.translate(-500,-295);
   // Heavy capsule silhouette, fins, conning tower, beacon and propeller.
  const cone=grad(c,825,285,1000,285,[[0,"#fcecbf48"],[1,"#fcecbf00"]]);path(c,cone,null,0,p=>{p.moveTo(850,268);p.lineTo(1000,200);p.lineTo(1000,390);p.lineTo(850,305);p.closePath()});
   ellipse(c,500,488,345,19,"#030c17aa");
@@ -87,7 +87,15 @@ export class DiveScene{
   for(let x=170;x<835;x+=27){path(c,x%2?"#e4ad54":"#172f40",null,0,p=>{p.moveTo(x,414);p.lineTo(x+12,405);p.lineTo(x+23,405);p.lineTo(x+11,414);p.closePath()})}
   const crew=visibleCrew(s,this.me),count=s.players.filter(p=>p.status==="aboard"||s.phase==="lobby"&&p.status==="ready").length;
   if(crew.length===1&&s.phase==="dive"){const light=c.createRadialGradient(500,342,10,500,342,130);light.addColorStop(0,"#fff0b64d");light.addColorStop(1,"#fff0b600");c.fillStyle=light;c.fillRect(350,190,300,230)}
-  crew.forEach((p,i)=>{const spacing=Math.min(117,502/Math.max(1,crew.length-1)),x=500+(i-(crew.length-1)/2)*spacing;const scale=crew.length===1?1.65:crew.length<=3?1.26:crew.length<=5?1.03:.85;pilot(c,x,350,crewColor(p.id),scale,t,p.id===this.me,stress)});
+  if(crew.length>=6&&!lobby){
+   // Two rows of larger divers, rear platform and foreground deck. Local player is always front center.
+   const ordered=crew.filter(p=>p.id!==this.me),own=crew.find(p=>p.id===this.me);
+   const rearCount=Math.floor(crew.length/2),rear=ordered.slice(0,rearCount),front=ordered.slice(rearCount);
+   if(own)front.splice(Math.floor(front.length/2),0,own);
+   rect(c,270,334,460,23,7,"#334d58","#172f40",3);line(c,282,337,718,337,"#91ada4",2);
+   rear.forEach((p,i)=>pilot(c,500+(i-(rear.length-1)/2)*105-16,315,crewColor(p.id),.98,t,false,stress));
+   front.forEach((p,i)=>pilot(c,500+(i-(front.length-1)/2)*110+12,369,crewColor(p.id),1.11,t,p.id===this.me,stress));
+  }else crew.forEach((p,i)=>{const spacing=Math.min(117,502/Math.max(1,crew.length-1)),x=500+(i-(crew.length-1)/2)*spacing;const scale=crew.length===1?1.75:crew.length<=3?1.33:1.12;pilot(c,x,350,crewColor(p.id),scale,t,p.id===this.me,stress)});
   if(count>8){rect(c,688,389,82,20,5,"#132b3a","#678c90",1);text(c,"+"+(count-8)+" CREW",729,403,11,"#d0eeeb")}
   // Depth-only warnings: no knowledge of the hidden failure threshold.
   if(stress>.36){c.fillStyle="rgba(255,63,50,"+((stress-.35)*.16*(.5+pulse))+")";c.fillRect(165,191,670,230);for(const x of [274,726]){const glow=c.createRadialGradient(x,205,1,x,205,70);glow.addColorStop(0,"rgba(255,93,55,"+(.4+.25*pulse)+")");glow.addColorStop(1,"rgba(255,93,55,0)");c.fillStyle=glow;c.fillRect(x-70,135,140,140);ellipse(c,x,205,9,7,"#ff916e","#9f5148",2)}}

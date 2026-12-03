@@ -25,6 +25,7 @@ try {
   await page.waitForFunction(()=>!document.querySelector("#stay").disabled&&document.querySelector("#round").textContent.includes("DIVE 1"));
   await page.waitForFunction(()=>{const c=document.querySelector("#scene");return c.width>300&&c.height>100&&c.getContext("2d").getImageData(30,30,1,1).data[3]>0});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,"No horizontal overflow");
+  assert.equal(await page.evaluate(()=>document.querySelector("#escape").getBoundingClientRect().bottom<=innerHeight),true,"Escape button must be visible without scrolling");
   await page.screenshot({path:"visual-playtest/"+label+"-dive.png",fullPage:true});
   await page.locator("#escape").click();
   await page.waitForFunction(()=>document.querySelector("#total").textContent==="1 points",{},{timeout:12000});
@@ -41,6 +42,7 @@ try {
  await fixture.route("**/api/rooms/123456/state",route=>{const now=Date.now(),failed=fixturePhase==="break";return route.fulfill({json:{serverNow:now,capacity:12,host:"you",phase:fixturePhase,match:1,round:4,rounds:6,turn:fixtureDepth/100-1,depth:fixtureDepth,points:fixtureDepth===600?21:28,nextPoints:fixtureDepth===600?28:null,started:now-2500,deadline:now+4000,revision:fixtureDepth+(failed?1:0),last:failed?{depth:700,at:start+1000,escaped:[],lost:["you"],imploded:true}:{depth:500,at:start,escaped:["p1","p2"],lost:[],imploded:false},players:[{id:"you",name:"Captain",total:19,earned:0,status:failed?"lost":"aboard"},{id:"p1",name:"Fin",total:32,earned:15,status:"escaped"},{id:"p2",name:"Bubble",total:25,earned:15,status:"escaped"}],ownChoice:null}})});
  await fixture.goto(url);
  await fixture.locator("#soloBadge").waitFor({state:"visible"});
+ assert.equal(await fixture.locator("#eventBanner").isVisible(),false,"No banner collision during solo ride");
  await fixture.waitForFunction(()=>{const c=document.querySelector("#scene");return c.getContext("2d").getImageData(30,30,1,1).data[3]>0});
  await fixture.screenshot({path:"visual-playtest/mobile-crush-zone-solo.png",fullPage:true});
  fixtureDepth=700;fixturePhase="break";
