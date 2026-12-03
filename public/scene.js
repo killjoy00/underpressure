@@ -7,12 +7,15 @@ function hash(id){let n=2166136261;for(const ch of String(id)){n=Math.imul(n^ch.
 const suitNames=["sunshine","mint","coral","lavender","sky","rose","lime","lemon","navy","peach","plum","ice"];
 export function crewColor(id,chosen){const i=suitNames.indexOf(chosen);return COLORS[i>=0?i:hash(id)%COLORS.length]}
 export function crewSpecies(id,chosen){return species.includes(chosen)?chosen:species[(hash(id)>>>8)%species.length]}
+export function hullStage(depth){return depth>=650?4:depth>=500?3:depth>=350?2:depth>=200?1:0}
+export const hullLabels=["Shipshape","Little rattles","Leaky seams","Hold together!","Oh, barnacles!"];
 export function zoneName(d){return d>=600?"Crush zone":d>=400?"Midnight zone":d>=200?"Twilight zone":"Sunlit waters"}
 export function eventKey(s){return s.last?[s.match,s.round,s.last.depth,s.last.at,s.last.imploded].join(":"):""}
 export function visibleCrew(s,me){return s.players.filter(p=>p.status==="aboard"||s.phase==="lobby"&&p.status==="ready").sort((a,b)=>a.id.localeCompare(b.id))}
 export function seatLayout(roster){
  const n=roster.length;if(!n)return [];if(n===1)return [{player:roster[0],row:0,col:0,x:500,y:425,scale:2.7}];
  const cols=n<=4?n:n<=12?4:n<=32?8:n<=60?10:12,rows=Math.ceil(n/cols);
+ if(n<=4)return roster.map((player,i)=>({player,row:0,col:i,x:500+(i-(n-1)/2)*(n===4?205:n===3?253:315),y:432,scale:n===4?1.75:n===3?2.0:2.3}));
  const rowHeight=Math.min(112,322/rows),cellWidth=Math.min(176,816/cols);
  const scale=Math.min(n===1?1.65:1.25,cellWidth/74,rowHeight/100);
  return roster.map((p,i)=>{
@@ -128,6 +131,45 @@ function cabin(c,t,depth,stress,lobby,round){
  rr(c,-20,525,1040,83,20,"#4e9da9",rim,4);rr(c,-10,529,1020,10,5,"#afe1d5");rr(c,99,550,802,11,5,"#2b6c80");for(const x of [74,926])rr(c,x-19,545,38,17,7,"#f0cd84",rim,2);
  if(stress>.35){c.fillStyle="rgba(239,122,116,"+((stress-.35)*.24)+")";c.fillRect(0,0,1000,600);for(const x of [80,920]){oval(c,x,14,15,10,stress>.75?"#f58887":"#f5bc79",rim,2)}}
 }
+// The cabin ages continuously from public depth. All divers see the same damage level
+// regardless of the hidden failure checkpoint; the next dive starts pristine.
+function crack(c,pts,grow,width=3){
+ const steps=pts.length-1,end=clamp(grow)*steps;if(end<=0)return;
+ path(c,null,"#396c82bd",width,p=>{p.moveTo(...pts[0]);for(let i=1;i<=Math.min(steps,Math.ceil(end));i++){const a=pts[i-1],b=pts[i],f=clamp(end-i+1);p.lineTo(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f)}});
+ path(c,null,"#f8ffe8c9",Math.max(1,width*.45),p=>{p.moveTo(pts[0][0]+2,pts[0][1]+1);for(let i=1;i<=Math.min(steps,Math.ceil(end));i++){const a=pts[i-1],b=pts[i],f=clamp(end-i+1);p.lineTo(a[0]+(b[0]-a[0])*f+2,a[1]+(b[1]-a[1])*f+1)}});
+}
+function hullDamage(c,t,depth,reduced=false){
+ const d=clamp((depth-100)/600),rattle=depth>=200,leaks=depth>=350;
+ if(!rattle)return;
+ const bend=clamp((depth-275)/425)*17,wobble=reduced?0:Math.sin(t*15)*bend*.12;
+ // Bowed hull ribs and compressed seams; never cover the decision controls or diver faces.
+ for(const x of [309,689]){const sign=x<500?1:-1;
+  path(c,null,"#326f83",10,p=>{p.moveTo(x,23);p.quadraticCurveTo(x+sign*(bend+wobble),123,x,238)});
+  path(c,null,"#bce5db",4,p=>{p.moveTo(x-2,25);p.quadraticCurveTo(x-2+sign*(bend+wobble),123,x-2,238)});
+ }
+ for(const x of [92,908]){const tilt=reduced?0:Math.sin(t*(7+d*12)+x)*(.025+d*.06);
+  c.save();c.translate(x,263);c.rotate(tilt);rr(c,-44,-10,88,17,8,"#6eb8bd","#386f82",3);for(const dx of [-29,28])rr(c,dx-5,-13,10,23,3,"#d4e7cc","#497f8b",2);c.restore();
+  if(d>.28){for(let i=0;i<3;i++){const a=wrap(t*3+i*.32,1);line(c,x+(x<500?1:-1)*(46+a*9),252-i*7,x+(x<500?1:-1)*(53+a*12),248-i*7,"#f5d083aa",2)}}
+ }
+ // Two windows first, then the center and branching hairlines.
+ for(const [x,y,start,dir] of [[276,49,240,-1],[725,38,365,1],[563,45,470,-1],[130,178,555,1],[877,193,615,-1]]){
+  const g=clamp((depth-start)/115);if(!g)continue;
+  const pts=[[x,y],[x+dir*13,y+23],[x-dir*7,y+43],[x+dir*14,y+66],[x+dir*2,y+101]];
+  crack(c,pts,g,2.5+g);crack(c,[pts[1],[x+dir*41,y+37],[x+dir*55,y+29]],clamp((g-.33)*2),2.2);crack(c,[pts[2],[x-dir*36,y+56],[x-dir*49,y+81]],clamp((g-.65)*3),2);
+ }
+ if(leaks){const strength=clamp((depth-340)/360);
+  for(const [x,y,sign,start] of [[31,278,1,350],[970,284,-1,435],[308,228,1,550],[688,228,-1,630]]){
+   if(depth<start)continue;const power=.22+strength*.78,n=4+Math.floor(power*12);
+   oval(c,x,y,6+power*2,4,"#477d8b","#e3f6de",1.5);
+   for(let i=0;i<n;i++){const a=wrap((reduced?.24:t*(.8+power)) + i/n,1),dx=sign*(14+a*(40+power*68)),dy=5+a*a*(46+power*95);
+    line(c,x+dx,y+dy,x+dx+sign*(4+8*power),y+dy+7+10*power,"#e9fbf6b8",1.4+power*1.4);
+    oval(c,x+dx,y+dy,1.8+power*2,2.6+power*2,"#bfeff0bc");
+   }
+   if(!reduced&&strength>.55)oval(c,x+sign*44,y+116,22+power*15,4,"#9cdee4a0");
+  }
+ }
+ if(depth>=500){for(const x of [55,945]){const a=reduced?1:.55+.45*Math.sin(t*5+x);oval(c,x,19,20,10,"rgba(255,176,111,"+(.28+a*.52)+")","#b36967",2)}}
+}
 function pod(c,x,y,scale,color,style="classic",player=null,age=0){
  c.save();c.translate(x,y);c.scale(scale,scale);
  if(style==="bubble"){oval(c,0,-2,22,25,color+"aa",INK,2.5);oval(c,0,-2,18,20,"#c5ececcc",INK,1.5);path(c,null,"#f7fff6",3,p=>p.arc(0,-3,15,Math.PI,Math.PI*1.48));rr(c,-14,18,28,7,3,color,INK,2)}
@@ -150,15 +192,16 @@ export class DiveScene{
   c.setTransform(w/1000,0,0,h/600,0,0);c.clearRect(0,0,1000,600);
   const t=this.motion?0:now/1000,depth=s.phase==="dive"?s.depth+fraction*100:s.depth,stress=clamp((depth-120)/600),failed=!!s.last?.imploded&&s.phase!=="dive",age=(now-this.impact)/1000,lobby=canvas.id==="lobbyScene";
   const seats=seatLayout(visibleCrew(s,this.me));canvas.dataset.renderedCrewCount=String(seats.length);
-  c.save();if(!this.motion&&stress>.62&&!failed)c.translate(Math.sin(t*22)*1.8,Math.cos(t*19)*1.3);cabin(c,t,depth,stress,lobby,s.round||1);
-  if(seats.length===1&&s.phase==="dive"){const g=c.createRadialGradient(500,315,30,500,315,410);g.addColorStop(0,"#fff2a7aa");g.addColorStop(1,"#17465766");c.fillStyle=g;c.fillRect(0,235,1000,305);}
+  c.save();if(!this.motion&&stress>.62&&!failed)c.translate(Math.sin(t*22)*(1+stress*3),Math.cos(t*19)*(1+stress*2));cabin(c,t,depth,stress,lobby,s.round||1);
+  if(!lobby)hullDamage(c,t,failed?s.depth+100:depth,this.motion);
+  if(seats.length>=1&&seats.length<=4&&s.phase==="dive"){const g=c.createRadialGradient(500,365,45,500,365,520);g.addColorStop(0,seats.length===1?"#fff2a7bb":"#fff4b255");g.addColorStop(1,"#17465777");c.fillStyle=g;c.fillRect(0,239,1000,286);for(const seat of seats){const glow=c.createRadialGradient(seat.x,seat.y-35,10,seat.x,seat.y-35,105);glow.addColorStop(0,"#fff0bb70");glow.addColorStop(1,"#fff0bb00");c.fillStyle=glow;c.fillRect(seat.x-110,seat.y-145,220,220)}}
   const byRow=new Map();for(const seat of seats){if(!byRow.has(seat.row))byRow.set(seat.row,[]);byRow.get(seat.row).push(seat)}
   for(const row of byRow.values()){
    const y=row[0].y,scale=row[0].scale;
    // Exactly one animal per occupant, with adaptive tiered seating (12 = 3 rows of 4).
    rr(c,64,y-3*scale,872,Math.max(12,23*scale),Math.min(12,8*scale),"#65aeb5","#357c91",2.5);
    rr(c,70,y-3*scale,860,Math.max(3,5*scale),3,"#a6dfd6");
-   for(const seat of row){const em=this.emotions.get(seat.player.id),emotion=em&&em.until>now?em.code:now-this.escapeAt<700&&stress>.45?"panic":"";animal(c,seat,t,stress,seat.player.id===this.me,emotion,seat.player.id===this.focus);if(seats.length<=12){const name=seat.player.id===this.me?"YOU":String(seat.player.name||"Crew").slice(0,15);text(c,name,seat.x,Math.min(521,seat.y+30*seat.scale),seats.length===1?28:12,"#285367",750)}}
+   for(const seat of row){const em=this.emotions.get(seat.player.id),emotion=em&&em.until>now?em.code:now-this.escapeAt<700&&stress>.45?"panic":"";animal(c,seat,t,stress,seat.player.id===this.me,emotion,seat.player.id===this.focus);if(seats.length<=12){const name=seat.player.id===this.me?"YOU":String(seat.player.name||"Crew").slice(0,15);text(c,name,seat.x,Math.min(521,seat.y+30*seat.scale),seats.length<=4?Math.min(26,13*seat.scale):12,"#285367",750)}}
    if(seats.length>12){for(const seat of row)if(seat.player.id===this.me||seat.player.id===this.focus){text(c,seat.player.id===this.me?"YOU":String(seat.player.name).slice(0,12),seat.x,seat.y+28*seat.scale,Math.max(10,13*seat.scale),"#204c60")}}
   }
   if(!seats.length&&!failed)text(c,"Everyone made it out!",500,380,25,"#377389");
@@ -168,7 +211,7 @@ export class DiveScene{
   c.save();c.beginPath();for(const [x,w] of [[31,268],[325,350],[701,268]])c.roundRect(x,31,w,200,35);c.clip();
   for(const p of this.pods){const a=(now-p.start)/1750;if(!this.motion&&a>=0&&a<1){const rise=a*a*(3-2*a);pod(c,p.x+Math.sin(a*3+p.lane)*22,247-rise*310-p.lane*7,seats.length>32?.45:1.03,p.color,p.style,p.player,a)}}
   c.restore();
-  if(stress>.62&&!failed){for(let i=0;i<7;i++){const a=wrap(t*.7+i*.17,1);line(c,940-a*50,235+a*a*105,937-a*49,245+a*a*105,"#ddffffa0",2.3)}path(c,null,"#e8f6ec99",2,p=>{p.moveTo(826,57);p.lineTo(812,79);p.lineTo(830,97);p.lineTo(813,118);p.moveTo(812,79);p.lineTo(795,77)})}
+
   c.restore();
   if(failed){const a=this.motion?1:clamp(age/1.5);if(!this.motion&&a<.35){c.save();c.translate(500,300);c.scale(1-.08*Math.sin(a*9),1+.06*Math.sin(a*9));c.translate(-500,-300);for(const x of [160,500,835])path(c,null,"#eef9e9cc",5,p=>{p.moveTo(x,22);p.lineTo(x+22,87);p.lineTo(x-17,132);p.lineTo(x+15,230);p.moveTo(x+22,87);p.lineTo(x+81,109);p.moveTo(x-17,132);p.lineTo(x-69,153)});c.restore()}
  c.fillStyle="rgba(31,57,83,"+(.45+.25*a)+")";c.fillRect(0,0,1000,600);if(a<1){oval(c,500,300,45+a*470,25+a*260,null,"rgba(223,247,236,"+((1-a)*.85)+")",12);for(let i=0;i<24;i++){const angle=i*2.399;const x=500+Math.cos(angle)*(45+a*430),y=300+Math.sin(angle)*(25+a*270);rr(c,x,y,10,5,2,i%2?"#efd19b":"#8dd3d5")}}}
