@@ -23,3 +23,7 @@ Select an animal and suit, find a public room or create a private room, and play
 ## Expedition log and rescue deck
 
 Six cosmetic excursion backdrops, reactive animal animation, a rescue deck that tracks escaped players and lets spectators spotlight the remaining crew, and a per-dive scorecard. The logbook records up to 100 completed matches on this device with practice/online filters and cosmetic milestones. These records do not affect competition. Player appearance remains selectable and the cabin always renders the actual active roster.
+
+## Wardrobe and presentation
+
+Choose from twelve animals, twelve suits, eight headgear options and four escape pod styles in the visual diver locker. The selected appearance is validated and carried in public match snapshots, persisted on the device, and used by the actual crew figures and escape capsules. All looks are cosmetic; no purchase or unlock is required. The ready room has distinct play/host/practice entry points and the escape/implosion animation is richer without changing rules.

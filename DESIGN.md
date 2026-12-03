@@ -138,3 +138,7 @@ Ship the social loop: preset, rate-limited reactions and bluff messages that are
 ### Expedition identity and spectator deck
 
 Keep a per-dive result ledger, including escape depth, earned points, implosion and last-aboard outcomes. Present the six-dive scorecard and a device-local personal logbook with explicitly distinguished practice and online results. Milestones are cosmetic records, not rewards that affect the game. Escaped players can follow individual remaining divers and see the rescue deck of banked scores; always preserve exactly one character per occupant in the submarine. Keep the last player automatically spotlighted.
+
+### Expanded wardrobe and ready room
+
+Twelve selectable animals (including seal, shark, turtle and octopus), twelve suit colors, eight accessory choices and four distinct escape pod designs. All 4,608 combinations are cosmetic and freely selectable. Provide an actual visual locker, live preview, randomize button, and persistence of the chosen look. Keep the match layout exactly one character per actual occupant. Escape capsules inherit the resolved diver's identity and selected pod. The main ready room emphasizes public game, private party and solo practice; do not add scoring advantages or mandatory progression gates.

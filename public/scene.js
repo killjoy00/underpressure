@@ -1,10 +1,10 @@
 // Original flat-shaded animal crew and panoramic cabin. All crew figures come from public player IDs.
-const COLORS=["#f2ae62","#61bdaf","#e77f88","#a394d4","#71b6dd","#eca1b9","#92bf7d","#f3d47b"];
-export const species=["otter","axolotl","cat","frog","penguin","rabbit","pufferfish","crab"];
+const COLORS=["#f2ae62","#61bdaf","#e77f88","#a394d4","#71b6dd","#eca1b9","#92bf7d","#f3d47b","#526d92","#efb79a","#9972a5","#b7dce1"];
+export const species=["otter","axolotl","cat","frog","penguin","rabbit","pufferfish","crab","seal","shark","turtle","octopus"];
 const INK="#243e50";
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),wrap=(v,m)=>((v%m)+m)%m,TAU=Math.PI*2;
 function hash(id){let n=2166136261;for(const ch of String(id)){n=Math.imul(n^ch.charCodeAt(0),16777619)>>>0}return n;}
-const suitNames=["sunshine","mint","coral","lavender","sky","rose","lime","lemon"];
+const suitNames=["sunshine","mint","coral","lavender","sky","rose","lime","lemon","navy","peach","plum","ice"];
 export function crewColor(id,chosen){const i=suitNames.indexOf(chosen);return COLORS[i>=0?i:hash(id)%COLORS.length]}
 export function crewSpecies(id,chosen){return species.includes(chosen)?chosen:species[(hash(id)>>>8)%species.length]}
 export function zoneName(d){return d>=600?"Crush zone":d>=400?"Midnight zone":d>=200?"Twilight zone":"Sunlit waters"}
@@ -27,16 +27,28 @@ function line(c,x,y,x2,y2,color,w=2.5){path(c,null,color,w,p=>{p.moveTo(x,y);p.l
 function text(c,t,x,y,size,color="#f4f9f1",weight=800){c.font=weight+" "+size+"px system-ui,sans-serif";c.textAlign="center";c.fillStyle=color;c.fillText(t,x,y)}
 function gradient(c,x,y,x2,y2,stops){const g=c.createLinearGradient(x,y,x2,y2);for(const [k,v] of stops)g.addColorStop(k,v);return g}
 function poly(c,pts,fill,stroke,w=2.5){path(c,fill,stroke,w,p=>{p.moveTo(...pts[0]);for(const pt of pts.slice(1))p.lineTo(...pt);p.closePath()})}
+function accessory(c,style,suit,kind,t){
+ const top=kind==="rabbit"?-45:kind==="shark"?-43:-44;
+ if(style==="captain"){rr(c,-23,top-14,46,16,6,"#fdf5de",INK,2.4);rr(c,-26,top-2,52,7,3,"#36536b",INK,2);oval(c,0,top-8,5,5,"#e7ad56",INK,1.4);line(c,0,top-11,0,top-5,INK,1.2)}
+ if(style==="beanie"){path(c,suit,INK,2.5,p=>{p.moveTo(-23,top+3);p.quadraticCurveTo(-25,top-24,0,top-25);p.quadraticCurveTo(25,top-24,23,top+3);p.closePath()});rr(c,-24,top-1,48,8,3,"#f9e8c5",INK,1.7);oval(c,0,top-25,7,7,suit,INK,1.8)}
+ if(style==="bow"){poly(c,[[17,top],[9,top-13],[29,top-7],[36,top-15],[38,top+3],[25,top+5]],"#e98f9b",INK,2);oval(c,25,top-3,4,5,"#f9c7ca",INK,1.4)}
+ if(style==="crown"){poly(c,[[-20,top+4],[-24,top-14],[-10,top-5],[0,top-21],[10,top-5],[24,top-14],[20,top+4]],"#f3d07a",INK,2.1);oval(c,0,top-3,4,4,"#81b6ce",INK,1)}
+ if(style==="snorkel"){path(c,null,INK,7,p=>{p.moveTo(24,-13);p.lineTo(33,-13);p.lineTo(33,top-19)});path(c,null,suit,4,p=>{p.moveTo(24,-13);p.lineTo(33,-13);p.lineTo(33,top-19)});rr(c,29,top-23,8,6,2,"#fff3c6",INK,1.5)}
+ if(style==="flower"){for(let i=0;i<5;i++){const a=i*TAU/5;oval(c,23+Math.cos(a)*7,top+Math.sin(a)*7,5,5,"#fff1cf",INK,1.3)}oval(c,23,top,5,5,"#eab66a",INK,1.4)}
+ if(style==="headphones"){path(c,null,INK,7,p=>p.arc(0,top+10,26,Math.PI,TAU));path(c,null,suit,4,p=>p.arc(0,top+10,26,Math.PI,TAU));for(const side of [-1,1])rr(c,side*26-5,top+2,10,17,4,suit,INK,2)}
+}
 function animal(c,seat,t,stress,own,emotion="",focus=false){
  const {player:p,x,y,scale}=seat,kind=crewSpecies(p.id,p.appearance?.animal),suit=crewColor(p.id,p.appearance?.suit),blink=wrap(t+x*.037,4.6)<.1;
- const fur={otter:"#b98864",axolotl:"#f4b4c4",cat:"#f4c58c",frog:"#93c989",penguin:"#526d87",rabbit:"#ead9d1",pufferfish:"#f0ce7d",crab:"#ed8b81"}[kind],cream="#fff1cf",panic=stress>.67||emotion==="panic",happy=["cheer","laugh","respect"].includes(emotion),defiant=["stay","trust","chicken"].includes(emotion),pulse=happy?Math.abs(Math.sin(t*8+x*.02))*4:0;
+ const fur={otter:"#b98864",axolotl:"#f4b4c4",cat:"#f4c58c",frog:"#93c989",penguin:"#526d87",rabbit:"#ead9d1",pufferfish:"#f0ce7d",crab:"#ed8b81",seal:"#9aafb7",shark:"#85a9c6",turtle:"#7db399",octopus:"#ce9dcc"}[kind],cream="#fff1cf",panic=stress>.67||emotion==="panic",happy=["cheer","laugh","respect"].includes(emotion),defiant=["stay","trust","chicken"].includes(emotion),pulse=happy?Math.abs(Math.sin(t*8+x*.02))*4:0;
  c.save();c.translate(x,y+(Math.sin(t*(panic?7:2.1)+x*.043)*(panic?2.4:1.6))-pulse);c.rotate(defiant?Math.sin(t*2.8+x*.02)*.04:panic?Math.sin(t*13)*.025:0);c.scale(scale,scale);
  if(focus){oval(c,0,-9,42,48,"#fbe5a755","#f6d37b",2.6)}
  if(own){rr(c,-38,-63,76,92,14,"#fef1ad55","#ffe6a0",2.8)}
  oval(c,0,23,28,5,"#153a4d33");
+ if(kind==="turtle"){oval(c,0,5,27,22,"#668a72",INK,2.6);path(c,null,"#b2d09c",2,p=>{p.moveTo(-22,4);p.lineTo(-12,-8);p.lineTo(0,0);p.lineTo(12,-8);p.lineTo(22,4)})}
+ if(kind==="octopus"){for(let i=0;i<8;i++){const x=-28+i*8;path(c,null,INK,9,p=>{p.moveTo(x*.7,6);p.quadraticCurveTo(x+Math.sin(t*4+i)*5,21,x,29)});path(c,null,fur,6,p=>{p.moveTo(x*.7,6);p.quadraticCurveTo(x+Math.sin(t*4+i)*5,21,x,29)})}}
  // Small life vest, rounded flippers and feet. The species silhouette stays above the seat.
  rr(c,-20,-3,40,29,9,suit,INK,2.6);rr(c,-7,5,14,16,4,"#f7f0d4",INK,1.7);line(c,0,9,0,17,"#4a7d80",2);
- oval(c,-15,25,10,5,"#37596a",INK,2);oval(c,15,25,10,5,"#37596a",INK,2);
+ if(kind!=="octopus"){oval(c,-15,25,10,5,kind==="seal"||kind==="turtle"?fur:"#37596a",INK,2);oval(c,15,25,10,5,kind==="seal"||kind==="turtle"?fur:"#37596a",INK,2)}
  for(const side of [-1,1]){c.save();c.translate(side*21,3);c.rotate(side*(happy?-.95+Math.sin(t*8)*.22:panic?.55+Math.sin(t*12)*.1:0));oval(c,side*2,6,7,11,fur,INK,2.4);c.restore()}
  // Head appendages establish readable silhouettes, even in a 100-player overview.
  if(kind==="rabbit"){for(const side of [-1,1]){c.save();c.translate(side*12,-43);c.rotate(side*(.12+Math.sin(t*2.1+x*.021)*.09+(panic?.18:0)));oval(c,0,-9,8,19,fur,INK,2.4);oval(c,0,-11,3.5,13,"#e6a2ac");c.restore()}}
@@ -44,11 +56,16 @@ function animal(c,seat,t,stress,own,emotion="",focus=false){
  if(kind==="otter"){oval(c,-24,-36,10,11,fur,INK);oval(c,24,-36,10,11,fur,INK);oval(c,-24,-36,5,5,"#e1b9a1");oval(c,24,-36,5,5,"#e1b9a1")}
  if(kind==="axolotl"){for(const side of [-1,1])for(let i=0;i<3;i++){const gy=-40+i*11,wave=Math.sin(t*4+i+side)*3;path(c,null,INK,8,p=>{p.moveTo(side*22,gy);p.lineTo(side*(38-i*2),gy-8+i*2+wave)});path(c,null,"#e383a6",5,p=>{p.moveTo(side*22,gy);p.lineTo(side*(38-i*2),gy-8+i*2+wave)})}}
  if(kind==="frog"){oval(c,-17,-42,11,11,fur,INK);oval(c,17,-42,11,11,fur,INK)}
+ if(kind==="shark"){path(c,fur,INK,2.5,p=>{p.moveTo(-12,-43);p.quadraticCurveTo(-6,-62,12,-64);p.lineTo(8,-43);p.closePath()});for(const side of [-1,1])poly(c,[[side*18,0],[side*35,7],[side*19,14]],fur,INK)}
+ if(kind==="octopus"){oval(c,0,-31,30,28,fur,INK,2.6);for(const side of [-1,1])oval(c,side*20,-15,8,5,"#e8c1dc")}
+ if(kind==="seal"){for(const side of [-1,1])oval(c,side*25,8,8,14,fur,INK,2.4)}
  if(kind==="pufferfish"){for(let i=0;i<9;i++){const a=Math.PI+i*TAU/18;poly(c,[[Math.cos(a-.10)*24,-25+Math.sin(a-.10)*24],[Math.cos(a)*34,-25+Math.sin(a)*34],[Math.cos(a+.10)*24,-25+Math.sin(a+.10)*24]],"#f0ce7d",INK,1.8)}}
  if(kind==="crab"){for(const side of [-1,1]){line(c,side*17,-20,side*21,-44,INK,7);line(c,side*17,-20,side*21,-44,fur,4);oval(c,side*21,-45,8,9,fur,INK,2);oval(c,side*21,-46,4,4,"#fdf4db",INK,1.4);oval(c,side*21,-46,1.8,2.5,INK);oval(c,side*30,1,10,9,fur,INK);poly(c,[[side*30,-8],[side*37,-15],[side*40,-3]],fur,INK)}}
  const puff=kind==="pufferfish"&&panic?2.5+Math.sin(t*6)*1.2:0;oval(c,0,-24,28+puff,24+puff,fur,INK,2.8);
  if(kind==="penguin"){oval(c,-10,-23,15,17,"#fff1cf");oval(c,10,-23,15,17,"#fff1cf")}
- if(kind==="otter"||kind==="cat"||kind==="rabbit"){oval(c,0,-14,16,10,cream)}
+ if(["otter","cat","rabbit","seal","shark","turtle"].includes(kind)){oval(c,0,-14,kind==="shark"?22:16,kind==="shark"?13:10,cream)}
+ if(kind==="turtle"){for(const side of [-1,1]){oval(c,side*18,-35,5,4,"#527f70");oval(c,side*22,-28,3,3,"#527f70")}}
+ if(kind==="shark"){for(const side of [-1,1])for(let i=0;i<3;i++)line(c,side*(18+i*3),-23,side*(19+i*3),-17,"#567a99",1.5)}
  if(kind==="pufferfish"){oval(c,0,-15,17,12,cream);for(const side of [-1,1]){oval(c,side*20,-31,2,2,"#d29c60");oval(c,side*13,-42,2,2,"#d29c60")}}
  if(kind==="frog")oval(c,0,-13,17,8,"#dbe7a6");
  if(kind!=="crab")for(const side of [-1,1]){
@@ -57,14 +74,16 @@ function animal(c,seat,t,stress,own,emotion="",focus=false){
   if(panic)line(c,ex-4,ey-9,ex+3,ey-11,INK,1.7)
  }
  if(kind==="penguin")poly(c,[[-7,-16],[0,-9],[7,-16],[0,-19]],"#edaa61",INK,1.5);
- else if(kind==="cat"||kind==="otter"||kind==="rabbit") {oval(c,0,-17,4,3,INK);line(c,0,-14,0,-11,INK,1.5);if(kind==="cat")for(const side of [-1,1]){line(c,side*14,-15,side*25,-19,INK,1.2);line(c,side*14,-12,side*25,-11,INK,1.2)}}
+ else if(["cat","otter","rabbit","seal"].includes(kind)) {oval(c,0,-17,4,3,INK);line(c,0,-14,0,-11,INK,1.5);if(kind==="cat"||kind==="seal")for(const side of [-1,1]){line(c,side*14,-15,side*25,-19,INK,1.2);line(c,side*14,-12,side*25,-11,INK,1.2)}}
+ else if(kind==="shark"){path(c,"#4e6277",INK,1.7,p=>{p.moveTo(-11,-16);p.quadraticCurveTo(0,0,11,-16);p.closePath()});for(const x of [-6,0,6])poly(c,[[x-2,-16],[x+2,-16],[x,-11]],"#fff5df")}
  else if(panic)oval(c,0,-15,4,5,INK);
  else path(c,null,INK,2,p=>p.arc(0,-17,6,.1,Math.PI-.1));
  if(happy){path(c,"#8e4e56",INK,1.8,p=>{p.moveTo(-6,-12);p.quadraticCurveTo(0,3,6,-12);p.closePath()})}
  if(!panic){oval(c,-18,-19,4,2.4,"#f0a2a0aa");oval(c,18,-19,4,2.4,"#f0a2a0aa")}
  else {poly(c,[[28,-33],[25,-24],[31,-22],[34,-29]],"#a7e8ef",INK,1)}
  // Goggles perched on the forehead, not a face-obscuring blob.
- if(kind!=="frog"&&kind!=="crab"){line(c,-19,-39,19,-39,"#3a6570",3);for(const side of [-1,1])oval(c,side*8,-43,7,5,"#83c5d7",INK,1.6)}
+ if(kind!=="frog"&&kind!=="crab"&&!["captain","beanie","crown","headphones"].includes(p.appearance?.accessory)){line(c,-19,-39,19,-39,"#3a6570",3);for(const side of [-1,1])oval(c,side*8,-43,7,5,"#83c5d7",INK,1.6)}
+ accessory(c,p.appearance?.accessory||"none",suit,kind,t);
  c.restore();
 }
 function fish(c,x,y,s,color){c.save();c.translate(x,y);c.scale(s,s);oval(c,0,0,24,12,color);poly(c,[[-18,0],[-37,-13],[-37,13]],color);oval(c,12,-3,2.5,2.5,INK);c.restore()}
@@ -106,11 +125,21 @@ function cabin(c,t,depth,stress,lobby,round){
  rr(c,-20,525,1040,83,20,"#4e9da9",rim,4);rr(c,-10,529,1020,10,5,"#afe1d5");rr(c,99,550,802,11,5,"#2b6c80");for(const x of [74,926])rr(c,x-19,545,38,17,7,"#f0cd84",rim,2);
  if(stress>.35){c.fillStyle="rgba(239,122,116,"+((stress-.35)*.24)+")";c.fillRect(0,0,1000,600);for(const x of [80,920]){oval(c,x,14,15,10,stress>.75?"#f58887":"#f5bc79",rim,2)}}
 }
-function pod(c,x,y,scale,color){c.save();c.translate(x,y);c.scale(scale,scale);rr(c,-15,-26,30,48,14,color,INK,2.6);oval(c,0,-9,10,11,"#a6e0df",INK,2);poly(c,[[-15,12],[-21,24],[-9,20]],color,INK);poly(c,[[15,12],[21,24],[9,20]],color,INK);for(let i=0;i<3;i++)oval(c,0,30+i*9,3-i*.4,3-i*.4,null,"#e3f9f5aa",1.4);c.restore()}
+function pod(c,x,y,scale,color,style="classic",player=null,age=0){
+ c.save();c.translate(x,y);c.scale(scale,scale);
+ if(style==="bubble"){oval(c,0,-2,22,25,color+"aa",INK,2.5);oval(c,0,-2,18,20,"#c5ececcc",INK,1.5);path(c,null,"#f7fff6",3,p=>p.arc(0,-3,15,Math.PI,Math.PI*1.48));rr(c,-14,18,28,7,3,color,INK,2)}
+ else if(style==="rocket"){path(c,color,INK,2.8,p=>{p.moveTo(0,-35);p.quadraticCurveTo(20,-19,17,12);p.lineTo(10,24);p.lineTo(-10,24);p.lineTo(-17,12);p.quadraticCurveTo(-20,-19,0,-35);p.closePath()});for(const s of [-1,1])poly(c,[[s*11,3],[s*24,23],[s*8,19]],"#efaa7a",INK);oval(c,0,-8,11,12,"#b7e4e1",INK,2);rr(c,-9,19,18,6,2,"#5f8c9b",INK,1.7)}
+ else if(style==="teacup"){path(c,color,INK,2.6,p=>{p.moveTo(-22,-13);p.lineTo(22,-13);p.quadraticCurveTo(18,20,0,20);p.quadraticCurveTo(-18,20,-22,-13);p.closePath()});oval(c,26,0,8,10,null,INK,5);oval(c,26,0,8,10,null,color,3);oval(c,0,-13,23,6,"#f8e9c4",INK,2);oval(c,0,-17,13,15,"#bce5df",INK,2);rr(c,-24,18,48,7,3,"#eedac2",INK,2)}
+ else{rr(c,-15,-26,30,48,14,color,INK,2.6);oval(c,0,-9,10,11,"#a6e0df",INK,2);poly(c,[[-15,12],[-21,24],[-9,20]],color,INK);poly(c,[[15,12],[21,24],[9,20]],color,INK)}
+ if(player){const kind=crewSpecies(player.id,player.appearance?.animal);const fur={otter:"#b98864",axolotl:"#f4b4c4",cat:"#f4c58c",frog:"#93c989",penguin:"#526d87",rabbit:"#ead9d1",pufferfish:"#f0ce7d",crab:"#ed8b81",seal:"#9aafb7",shark:"#85a9c6",turtle:"#7db399",octopus:"#ce9dcc"}[kind];const yy=style==="teacup"?-17:-7;oval(c,0,yy,7,7,fur,INK,1);for(const x of [-2.5,2.5])oval(c,x,yy-1,1.1,1.3,INK);path(c,null,INK,1,p=>p.arc(0,yy+1,2,0,Math.PI))}
+ for(let i=0;i<5;i++){const k=wrap(age*3+i*.19,1);oval(c,Math.sin(k*6+i)*6,27+k*35,2+k*3,2+k*3,null,"#e3f9f5bb",1.4)}
+ c.restore()
+}
+export function drawPodPortrait(canvas,p){const c=canvas.getContext("2d");if(!c)return;c.setTransform(canvas.width/100,0,0,canvas.height/100,0,0);c.clearRect(0,0,100,100);rr(c,2,2,96,96,22,"#d9efe4");pod(c,50,46,1.15,crewColor(p.id,p.appearance?.suit),p.appearance?.pod,p,0)}
 export class DiveScene{
  constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext("2d");this.motion=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches??false;this.reset()}
  reset(){this.key="";this.pods=[];this.impact=-1e9;this.me=null;this.diveKey="";this.lastDraw=0;this.focus="";this.emotions=new Map();this.reactionId=0;this.escapeAt=-1e9}
- receive(s,id){this.me=id;for(const m of s.messages||[]){if(m.id>this.reactionId){this.reactionId=m.id;this.emotions.set(m.player,{code:m.code,until:performance.now()+1600})}}const dive=s.match+":"+s.round;if(dive!==this.diveKey){this.pods=[];this.impact=-1e9;this.diveKey=dive;this.focus=""}const k=eventKey(s);if(k&&k!==this.key){const now=performance.now();if(s.last.escaped.length)this.escapeAt=now;this.pods=s.last.escaped.map((id,i)=>({start:now+(i%12)*34,x:130+(i%12)*65,color:crewColor(id,s.players.find(p=>p.id===id)?.appearance?.suit),lane:Math.floor(i/12)}));if(s.last.imploded)this.impact=now}this.key=k}
+ receive(s,id){this.me=id;for(const m of s.messages||[]){if(m.id>this.reactionId){this.reactionId=m.id;this.emotions.set(m.player,{code:m.code,until:performance.now()+1600})}}const dive=s.match+":"+s.round;if(dive!==this.diveKey){this.pods=[];this.impact=-1e9;this.diveKey=dive;this.focus=""}const k=eventKey(s);if(k&&k!==this.key){const now=performance.now();if(s.last.escaped.length)this.escapeAt=now;this.pods=s.last.escaped.map((id,i)=>{const player=s.players.find(p=>p.id===id);return {start:now+(i%12)*34,x:130+(i%12)*65,color:crewColor(id,player?.appearance?.suit),style:player?.appearance?.pod,player,lane:Math.floor(i/12)}});if(s.last.imploded)this.impact=now}this.key=k}
  draw(s,fraction){
   const canvas=this.canvas,c=this.ctx;if(!c||!canvas.clientWidth||!canvas.clientHeight)return;
   const now=performance.now();if(now-this.lastDraw<33)return;this.lastDraw=now;
@@ -134,13 +163,14 @@ export class DiveScene{
   if(s.phase==="dive"&&seats.length<=12){const newest=(s.messages||[]).slice(-1)[0],seat=newest&&seats.find(v=>v.player.id===newest.player);if(seat&&words[newest.code]){const txt=words[newest.code],x=clamp(seat.x,110,890),y=Math.max(92,seat.y-66*seat.scale);rr(c,x-104,y-32,208,34,10,"#fff9e6","#477b88",2);text(c,txt,x,y-10,18,"#32566a",800)}}
   // Launches are derived from resolved escape IDs only and occur beyond the cabin window.
   c.save();c.beginPath();for(const [x,w] of [[31,268],[325,350],[701,268]])c.roundRect(x,31,w,200,35);c.clip();
-  for(const p of this.pods){const a=(now-p.start)/1450;if(!this.motion&&a>=0&&a<1)pod(c,p.x+Math.sin(a*2+p.lane)*16,255-a*310-p.lane*7,seats.length>32?.42:.72,p.color)}
+  for(const p of this.pods){const a=(now-p.start)/1750;if(!this.motion&&a>=0&&a<1){const rise=a*a*(3-2*a);pod(c,p.x+Math.sin(a*3+p.lane)*22,247-rise*310-p.lane*7,seats.length>32?.45:1.03,p.color,p.style,p.player,a)}}
   c.restore();
   if(stress>.62&&!failed){for(let i=0;i<7;i++){const a=wrap(t*.7+i*.17,1);line(c,940-a*50,235+a*a*105,937-a*49,245+a*a*105,"#ddffffa0",2.3)}path(c,null,"#e8f6ec99",2,p=>{p.moveTo(826,57);p.lineTo(812,79);p.lineTo(830,97);p.lineTo(813,118);p.moveTo(812,79);p.lineTo(795,77)})}
   c.restore();
-  if(failed){const a=this.motion?1:clamp(age/1.35);c.fillStyle="rgba(31,57,83,"+(.45+.25*a)+")";c.fillRect(0,0,1000,600);if(a<1){oval(c,500,300,45+a*470,25+a*260,null,"rgba(223,247,236,"+((1-a)*.85)+")",12);for(let i=0;i<24;i++){const angle=i*2.399;const x=500+Math.cos(angle)*(45+a*430),y=300+Math.sin(angle)*(25+a*270);rr(c,x,y,10,5,2,i%2?"#efd19b":"#8dd3d5")}}}
+  if(failed){const a=this.motion?1:clamp(age/1.5);if(!this.motion&&a<.35){c.save();c.translate(500,300);c.scale(1-.08*Math.sin(a*9),1+.06*Math.sin(a*9));c.translate(-500,-300);for(const x of [160,500,835])path(c,null,"#eef9e9cc",5,p=>{p.moveTo(x,22);p.lineTo(x+22,87);p.lineTo(x-17,132);p.lineTo(x+15,230);p.moveTo(x+22,87);p.lineTo(x+81,109);p.moveTo(x-17,132);p.lineTo(x-69,153)});c.restore()}
+ c.fillStyle="rgba(31,57,83,"+(.45+.25*a)+")";c.fillRect(0,0,1000,600);if(a<1){oval(c,500,300,45+a*470,25+a*260,null,"rgba(223,247,236,"+((1-a)*.85)+")",12);for(let i=0;i<24;i++){const angle=i*2.399;const x=500+Math.cos(angle)*(45+a*430),y=300+Math.sin(angle)*(25+a*270);rr(c,x,y,10,5,2,i%2?"#efd19b":"#8dd3d5")}}}
   const fade=gradient(c,0,530,0,600,[[0,"#1b617700"],[1,"#123b53cc"]]);c.fillStyle=fade;c.fillRect(0,530,1000,70)
  }
 }
 
-export function drawPortrait(canvas,p){const c=canvas.getContext("2d");if(!c)return;c.setTransform(canvas.width/100,0,0,canvas.height/100,0,0);c.clearRect(0,0,100,100);rr(c,2,2,96,96,24,"#d9efe4");animal(c,{player:p,x:50,y:63,scale:.93},1,0,false)}
+export function drawPortrait(canvas,p){const c=canvas.getContext("2d");if(!c)return;c.setTransform(canvas.width/100,0,0,canvas.height/100,0,0);c.clearRect(0,0,100,100);rr(c,2,2,96,96,24,"#d9efe4");animal(c,{player:p,x:50,y:69,scale:.79},1,0,false)}

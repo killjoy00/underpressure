@@ -11,7 +11,7 @@ const scene=new DiveScene($("scene"));const lobbyScene=new DiveScene($("lobbySce
 let session=null,state=null,offset=0,polling=false,seq=0,turnKey="",pending=null,epoch=0;
 try{session=JSON.parse(localStorage.getItem("up-session")||"null");if(session?.local||!onlineAvailable)session=null}catch{}
 $("onlineNote").hidden=onlineAvailable;$("create").disabled=!onlineAvailable;$("join").disabled=!onlineAvailable;$("code").disabled=!onlineAvailable;
-if(nativeBuild){$("practice").textContent="Practice offline";$("offline").hidden=true;}
+if(nativeBuild){$("practice").querySelector("small").textContent="Play offline with animal rivals";$("offline").hidden=true;}
 const invited=new URL(location.href).searchParams.get("room");if(invited)$("code").value=invited;
 const err=e=>$("error").textContent=e?.message||"";
 async function api(path,data,auth=session){
@@ -21,7 +21,7 @@ async function api(path,data,auth=session){
  const j=await r.json();if(!r.ok)throw Error(j.error||"Request failed");return j;
 }
 const roomPath=action=>"/api/rooms/"+session.code+"/"+action;
-function enter(s){epoch++;session=s;state=null;scene.reset();resetSocial();resetDiveDeck();renderedEvent="";crewRevision="";seq=0;turnKey="";pending=null;if(s.local)localStorage.removeItem("up-session");else localStorage.setItem("up-session",JSON.stringify(s));$("copy").hidden=!!s.local;$("lobby").hidden=true;$("game").hidden=false;err(null);poll()}
+function enter(s){epoch++;session=s;state=null;scene.reset();resetSocial();resetDiveDeck();renderedEvent="";crewRevision="";seq=0;turnKey="";pending=null;if(s.local)localStorage.removeItem("up-session");else localStorage.setItem("up-session",JSON.stringify(s));$("copy").hidden=!!s.local;$("lobby").hidden=true;$("game").hidden=false;window.scrollTo(0,0);err(null);poll()}
 async function create(bots){try{enter(await api("/api/rooms",{name:$("name").value,identity:profile(),capacity:Number($("capacity").value),bots},null))}catch(e){err(e)}}
 function practiceOffline(){localPractice=new LocalPractice({name:$("name").value,capacity:Number($("capacity").value),identity:profile(),bots:Math.min(Number($("botCount").value),Number($("capacity").value)-1)});enter(localPractice.session())}
 $("quick").onclick=async()=>{try{enter(await api("/api/queue",{name:$("name").value,identity:profile(),capacity:Number($("capacity").value)},null))}catch(e){err(e)}};
@@ -30,7 +30,7 @@ $("join").onclick=async()=>{try{enter(await api("/api/rooms/"+$("code").value+"/
 $("leave").onclick=()=>{if(session&&!session.local)api(roomPath("leave"),{}).catch(()=>{});epoch++;session=null;state=null;localPractice=null;localStorage.removeItem("up-session");$("game").hidden=true;$("lobby").hidden=false;err(null)};
 $("copy").onclick=async()=>{if(session?.local)return;const u=new URL(onlineEndpoint||location.href);u.searchParams.set("room",session.code);try{if(navigator.share)await navigator.share({title:"Under Pressure: Deep Trouble",text:"Join my crew: "+session.code,url:u.href});else{await navigator.clipboard.writeText(u.href);$("copy").textContent="Copied!"}}catch(e){if(e.name!=="AbortError")err(Error("Room code: "+session.code))}};
 $("start").onclick=async()=>{try{await api(roomPath("start"),{});poll()}catch(e){err(e)}};
-installSocial({audio,online:onlineAvailable,send:async code=>{if(!session)return;try{await api(roomPath("react"),{code});poll()}catch(e){err(e)}},identity:async value=>{try{await api(roomPath("identity"),value);poll()}catch(e){err(e)}}});
+installSocial({audio,online:onlineAvailable,send:async code=>{if(!session)return;try{await api(roomPath("react"),{code});poll()}catch(e){err(e)}},identity:async value=>{try{await api(roomPath("identity"),value);poll();return true}catch(e){err(e);return false}}});
 installLogbook();
 const motionPref=localStorage.getItem("up-motion");if(motionPref!==null){scene.motion=lobbyScene.motion=motionPref==="low"}const syncMotion=()=>{$("motion").textContent=$("gameMotion").textContent=scene.motion?"Motion low":"Motion full"};function toggleMotion(){scene.motion=lobbyScene.motion=!scene.motion;localStorage.setItem("up-motion",scene.motion?"low":"full");syncMotion()}$("motion").onclick=$("gameMotion").onclick=toggleMotion;syncMotion();
 $("gameSound").onclick=()=>{$("sound").click();$("gameSound").textContent=$("sound").textContent};$("gameHaptics").onclick=()=>{$("haptics").click();$("gameHaptics").textContent=$("haptics").textContent};
@@ -65,5 +65,5 @@ function frame(){if(state){const s=state,remain=Math.max(0,s.deadline-Date.now()
  $("timer").textContent=s.phase==="dive"? (remain/1000).toFixed(1)+"s":s.phase==="break"?"Next dive "+Math.ceil(remain/1000)+"s":s.phase==="lobby"&&s.queueDeadline?"Starts in "+Math.max(0,Math.ceil((s.queueDeadline-Date.now()-offset)/1000))+"s":"";
  $("progress").style.width=(fraction*100)+"%";
  $("depth").textContent=(s.phase==="dive"?Math.floor(s.depth+fraction*100):s.last?.imploded?s.last.depth+100:s.depth)+"m";
- const liveDepth=s.phase==="dive"?s.depth+fraction*100:s.last?.imploded?s.last.depth+100:s.depth;$("depthNeedle").style.setProperty("--depth-progress",String(Math.max(0,Math.min(1,(liveDepth-100)/700))));$("ocean").style.setProperty("--pressure",String(Math.max(0,Math.min(1,(s.depth-100)/600))));$("progress").classList.toggle("urgent",s.phase==="dive"&&remain<1700);scene.draw(s,fraction);audio.tick(s,remain);renderButtons()}else if(!session)lobbyScene.draw(preview,0);requestAnimationFrame(frame)}
+ const liveDepth=s.phase==="dive"?s.depth+fraction*100:s.last?.imploded?s.last.depth+100:s.depth;$("depthNeedle").style.setProperty("--depth-progress",String(Math.max(0,Math.min(1,(liveDepth-100)/700))));$("ocean").style.setProperty("--pressure",String(Math.max(0,Math.min(1,(s.depth-100)/600))));$("progress").classList.toggle("urgent",s.phase==="dive"&&remain<1700);scene.draw(s,fraction);audio.tick(s,remain);renderButtons()}else if(!session){preview.players=[{id:"menu-diver",name:$("name").value||"Diver",status:"ready",appearance:profile()}];lobbyScene.draw(preview,0);}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);if(session)enter(session);
