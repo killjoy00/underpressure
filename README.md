@@ -1,4 +1,4 @@
-# Under Pressure
+# Under Pressure: Deep Trouble
 How deep are you willing to go?
 
 See [DESIGN.md](DESIGN.md) for the agreed rules. This repository is the standalone iOS, Android and web edition. The Roblox edition is a separate project in [robloxdev/games/under-pressure](https://github.com/killjoy00/robloxdev/tree/main/games/under-pressure).
@@ -9,6 +9,10 @@ Run with Node 22 or later: `npm start`. Open http://localhost:3000, create a roo
 `npm test` checks the authoritative rules. The browser uses server timestamps to animate continuously between decision checkpoints. Choices are sent privately and may be changed until the deadline. Six dives and rematches are implemented.
 
 ## Platform path
-One mobile-first browser client and authoritative Node server; package the client for iOS/Android after configuring a public HTTPS game endpoint and native shell, with shared standalone matchmaking. Roblox uses independent native Roblox servers, but the same design rules.
+One mobile-first browser client and authoritative Node server; package the bundled client using Capacitor 8 for iOS/Android; online requires a configured public HTTPS game endpoint, with shared standalone matchmaking. Roblox uses independent native Roblox servers, but the same design rules.
 
-Prototype only: single-process in-memory rooms and HTTP polling, no accounts, public matchmaking, persistence, moderation, sound, native packaging, deployment, or production load-test yet. Use private playtests; do not expose as a hardened public service. Room capacities are configurable targets, not verified concurrency claims. Next: native packaging, real device multiplayer, public hosting, load tests, spectator reactions, polished animations and audio.
+Prototype only: single-process in-memory rooms and HTTP polling, no accounts, public matchmaking, persistence, moderation, sound, store signing, deployment, or production load-test yet. Use private playtests; do not expose as a hardened public service. Room capacities are configurable targets, not verified concurrency claims. Next: native signing, real device multiplayer, public hosting, load tests, spectator reactions, polished animations and audio.
+
+## Native test builds
+
+App Store name: **Under Pressure: Deep Trouble**; iOS/Android ID: `com.rsm.underpressure`; iOS SKU: `underpressure-ios`. The in-game wordmark remains Under Pressure. Capacitor 8.6.3 creates a local bundled WebView app, not a remote website wrapper. GitHub Actions Native test builds produces an Android debug APK and unsigned iOS simulator app. Offline practice works without any backend; set repository variable `GAME_API_URL` to a deployed HTTPS origin to enable shared online rooms. No production server, signing credentials or store upload are assumed. The server allows explicit Capacitor WebView origins via `NATIVE_ORIGINS`; the online engine remains server authoritative. Release builds require proper signing, privacy review, production infrastructure and device testing. Native projects and generated dist assets are rebuilt by CI from committed config, scripts and client.

@@ -1,0 +1,60 @@
+name: Native test builds
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "public/**"
+      - "src/**"
+      - "scripts/prepare-mobile.mjs"
+      - "scripts/brand-native.mjs"
+      - "capacitor.config.json"
+      - "package.json"
+      - ".github/workflows/native.yml"
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GAME_API_URL: ${{ vars.GAME_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm install --no-audit --no-fund
+      - run: npm run native:android
+      - run: node scripts/brand-native.mjs android
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: under-pressure-android-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      GAME_API_URL: ${{ vars.GAME_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run native:ios
+      - run: node scripts/brand-native.mjs ios
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO build
+      - run: ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app under-pressure-ios-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: under-pressure-ios-simulator
+          path: under-pressure-ios-simulator.zip
+          if-no-files-found: error

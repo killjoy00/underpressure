@@ -1,21 +1,29 @@
 import {DiveScene, zoneName, eventKey, crewColor, crewSpecies} from "./scene.js";
+import {LocalPractice} from "./local-practice.mjs";
+import {nativeBuild,onlineEndpoint} from "./runtime-config.js";
 const $=id=>document.getElementById(id);
+let localPractice=null;const onlineAvailable=!nativeBuild||!!onlineEndpoint;
 const scene=new DiveScene($("scene"));const lobbyScene=new DiveScene($("lobbyScene"));const preview={phase:"lobby",match:0,round:0,depth:100,players:[{id:"preview-1",name:"Fin",status:"ready"},{id:"preview-2",name:"Pip",status:"ready"},{id:"preview-3",name:"Miso",status:"ready"},{id:"preview-4",name:"Pebble",status:"ready"}]};let renderedEvent="",crewRevision="";
 let session=null,state=null,offset=0,polling=false,seq=0,turnKey="",pending=null,epoch=0;
-try{session=JSON.parse(localStorage.getItem("up-session")||"null")}catch{}
+try{session=JSON.parse(localStorage.getItem("up-session")||"null");if(session?.local||!onlineAvailable)session=null}catch{}
+$("onlineNote").hidden=onlineAvailable;$("create").disabled=!onlineAvailable;$("join").disabled=!onlineAvailable;$("code").disabled=!onlineAvailable;
+if(nativeBuild){$("practice").textContent="Practice offline with 7 bots";$("offline").hidden=true;}
 const invited=new URL(location.href).searchParams.get("room");if(invited)$("code").value=invited;
 const err=e=>$("error").textContent=e?.message||"";
 async function api(path,data,auth=session){
- const r=await fetch(path,{method:data===undefined?"GET":"POST",headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+auth.key}:{})},...(data===undefined?{}:{body:JSON.stringify(data)})});
+ if(auth?.local){if(!localPractice)throw Error("Practice session ended");return localPractice.request(path.split("/").pop(),data)}
+ if(!onlineAvailable)throw Error("Online rooms are not configured in this build");
+ const r=await fetch(onlineEndpoint+path,{method:data===undefined?"GET":"POST",headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+auth.key}:{})},...(data===undefined?{}:{body:JSON.stringify(data)})});
  const j=await r.json();if(!r.ok)throw Error(j.error||"Request failed");return j;
 }
 const roomPath=action=>"/api/rooms/"+session.code+"/"+action;
-function enter(s){epoch++;session=s;state=null;scene.reset();renderedEvent="";crewRevision="";seq=0;turnKey="";pending=null;localStorage.setItem("up-session",JSON.stringify(s));$("lobby").hidden=true;$("game").hidden=false;err(null);poll()}
+function enter(s){epoch++;session=s;state=null;scene.reset();renderedEvent="";crewRevision="";seq=0;turnKey="";pending=null;if(s.local)localStorage.removeItem("up-session");else localStorage.setItem("up-session",JSON.stringify(s));$("copy").hidden=!!s.local;$("lobby").hidden=true;$("game").hidden=false;err(null);poll()}
 async function create(bots){try{enter(await api("/api/rooms",{name:$("name").value,capacity:Number($("capacity").value),bots},null))}catch(e){err(e)}}
-$("create").onclick=()=>create(0);$("practice").onclick=()=>create(7);
+function practiceOffline(){localPractice=new LocalPractice({name:$("name").value,capacity:Number($("capacity").value),bots:7});enter(localPractice.session())}
+$("create").onclick=()=>create(0);$("practice").onclick=()=>nativeBuild?practiceOffline():create(7);$("offline").onclick=practiceOffline;
 $("join").onclick=async()=>{try{enter(await api("/api/rooms/"+$("code").value+"/join",{name:$("name").value},null))}catch(e){err(e)}};
-$("leave").onclick=()=>{epoch++;session=null;state=null;localStorage.removeItem("up-session");$("game").hidden=true;$("lobby").hidden=false;err(null)};
-$("copy").onclick=async()=>{const u=new URL(location.href);u.searchParams.set("room",session.code);try{await navigator.clipboard.writeText(u.href);$("copy").textContent="Copied!"}catch{err(Error("Room code: "+session.code))}};
+$("leave").onclick=()=>{epoch++;session=null;state=null;localPractice=null;localStorage.removeItem("up-session");$("game").hidden=true;$("lobby").hidden=false;err(null)};
+$("copy").onclick=async()=>{if(session?.local)return;const u=new URL(onlineEndpoint||location.href);u.searchParams.set("room",session.code);try{await navigator.clipboard.writeText(u.href);$("copy").textContent="Copied!"}catch{err(Error("Room code: "+session.code))}};
 $("start").onclick=async()=>{try{await api(roomPath("start"),{});poll()}catch(e){err(e)}};
 async function choose(choice){
  if(!state||!session)return;const mine=++seq,key=turnKey,e=epoch;pending=choice;renderButtons();
@@ -29,7 +37,7 @@ function render(s){state=s;scene.receive(s,session.id);const key=[s.match,s.roun
  seq=Math.max(seq,s.ownChoice?.seq||0);
  if(s.ownChoice?.seq===seq)pending=null;
  const me=s.players.find(p=>p.id===session.id),aboard=s.players.filter(p=>p.status==="aboard").length;
- $("room").textContent="ROOM "+session.code;$("round").textContent=s.phase==="lobby"?"READY ROOM":"DIVE "+s.round+"/"+s.rounds;$("count").textContent=s.phase==="lobby"?s.players.length+" crew":aboard+" aboard";$("total").textContent=(me?.total||0)+" points";
+ $("room").textContent=session.local?"OFFLINE PRACTICE":"ROOM "+session.code;$("round").textContent=s.phase==="lobby"?"READY ROOM":"DIVE "+s.round+"/"+s.rounds;$("count").textContent=s.phase==="lobby"?s.players.length+" crew":aboard+" aboard";$("total").textContent=(me?.total||0)+" points";
  $("start").hidden=s.host!==session.id||!["lobby","finished"].includes(s.phase);$("start").disabled=s.players.length<3;$("start").textContent=s.phase==="finished"?"Rematch":"Start dive";
  $("actions").hidden=s.phase!=="dive"||me?.status!=="aboard";$("soloBadge").hidden=!(s.phase==="dive"&&aboard===1);$("diveSummary").hidden=!(s.phase==="break"||s.phase==="finished"||s.phase==="dive"&&me?.status==="escaped");$("diveScore").textContent="+"+(me?.earned||0)+" pts";$("diveScoreNote").textContent=me?.status==="lost"?"Submarine imploded.":me?.status==="escaped"?"Safely banked.":"Round complete.";
  $("ocean").classList.toggle("danger",s.phase==="dive"&&s.depth>=400);$("ocean").classList.toggle("boom",!!s.last?.imploded&&s.phase!=="dive");

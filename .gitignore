@@ -1,0 +1,8 @@
+node_modules/
+dist/
+android/
+ios/
+ios-build/
+visual-playtest/
+*.apk
+*.ipa

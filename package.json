@@ -1,5 +1,5 @@
 {
-  "name": "under-pressure",
+  "name": "under-pressure-deep-trouble",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,6 +8,17 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "build:mobile": "node scripts/prepare-mobile.mjs",
+    "native:android": "npm run build:mobile && npx cap add android && npx cap sync android",
+    "native:ios": "npm run build:mobile && npx cap add ios && npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.3",
+    "@capacitor/android": "8.6.3",
+    "@capacitor/ios": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
   }
 }

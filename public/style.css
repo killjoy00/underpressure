@@ -21,3 +21,5 @@ header{margin:5px 0 12px}header h1{font-size:clamp(32px,7vw,53px);font-weight:90
 
 /* Keep the larger-room overview and the tap targets above the fold without clipping. */
 @media(max-width:440px) and (max-height:760px){.ocean.mega{min-height:240px;max-height:270px}header h1{font-size:34px}header p{margin:2px 0}.decision-meter{padding:6px 9px}#actions button{min-height:67px}}
+
+#offline{background:#d9ebe0;color:#326675;border:2px solid #a1c3ba;box-shadow:0 2px 0 #a7c6bd}#onlineNote{background:#fae7bb;border-radius:8px;padding:9px;color:#725d40;font-size:12px}button:disabled{cursor:default;opacity:.45}

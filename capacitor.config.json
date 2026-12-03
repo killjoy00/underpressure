@@ -1,0 +1,6 @@
+{
+  "appId": "com.rsm.underpressure",
+  "appName": "Under Pressure: Deep Trouble",
+  "webDir": "dist",
+  "server": { "androidScheme": "https", "iosScheme": "capacitor", "hostname": "localhost" }
+}

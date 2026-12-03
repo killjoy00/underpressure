@@ -1,0 +1,6 @@
+import test from "node:test";import assert from "node:assert/strict";import {readFile} from "node:fs/promises";import {Match} from "../src/match.mjs";
+// The production browser import is served from src/match.mjs. Import the same module in the Node test via a data URL.
+const source=await readFile(new URL("../public/local-practice.mjs",import.meta.url),"utf8");
+const engine=new URL("../src/match.mjs",import.meta.url).href;
+const {LocalPractice}=await import("data:text/javascript;base64,"+Buffer.from(source.replace('"./match.mjs"',JSON.stringify(engine))).toString("base64"));
+test("offline practice uses same engine, local identity and private choices",()=>{let now=10000;const p=new LocalPractice({name:"Otter",clock:()=>now,random:()=>.99});assert.ok(p.match instanceof Match);const session=p.session();assert.equal(session.local,true);assert.equal(p.request("state").players.length,8);p.request("start");let s=p.request("state");assert.equal(s.players.filter(x=>x.status==="aboard").length,8);assert.equal("failure" in s,false);p.request("choice",{match:s.match,round:s.round,turn:s.turn,choice:"escape",seq:1});now=s.deadline;const after=p.request("state");assert.equal(after.players.find(x=>x.id===session.id).total,1);assert.throws(()=>p.request("join",{}));});
