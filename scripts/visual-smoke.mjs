@@ -16,6 +16,7 @@ try {
   page.on("response",r=>{if(r.status()>=500)errors.push(r.status()+" "+r.url())});
   await page.goto(url);
   await page.locator("#practice").waitFor({state:"visible"});
+  await page.waitForFunction(()=>{const c=document.querySelector("#lobbyScene");return c.width>0&&c.getContext("2d").getImageData(20,20,1,1).data[3]>0});
   await page.screenshot({path:"visual-playtest/"+label+"-lobby.png",fullPage:true});
   await page.locator("#practice").click();
   await page.locator("#start").waitFor({state:"visible"});
@@ -28,8 +29,24 @@ try {
   await page.locator("#escape").click();
   await page.waitForFunction(()=>document.querySelector("#total").textContent==="1 points",{},{timeout:12000});
   await page.screenshot({path:"visual-playtest/"+label+"-escaped.png",fullPage:true});
+  assert.equal(await page.locator("#diveSummary").isVisible(),true);
   await page.close();
  }
+ // Capture deterministic deep/solo/failure compositions through public snapshot fixtures,
+ // in a separate browser page; the production server still owns all actual scores.
+ const fixture=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ fixture.on("pageerror",e=>errors.push(e.message));
+ await fixture.addInitScript(()=>localStorage.setItem("up-session",JSON.stringify({code:"123456",key:"fixture",id:"you"})));
+ let fixturePhase="dive",fixtureDepth=600;const start=Date.now();
+ await fixture.route("**/api/rooms/123456/state",route=>{const now=Date.now(),failed=fixturePhase==="break";return route.fulfill({json:{serverNow:now,capacity:12,host:"you",phase:fixturePhase,match:1,round:4,rounds:6,turn:fixtureDepth/100-1,depth:fixtureDepth,points:fixtureDepth===600?21:28,nextPoints:fixtureDepth===600?28:null,started:now-2500,deadline:now+4000,revision:fixtureDepth+(failed?1:0),last:failed?{depth:700,at:start+1000,escaped:[],lost:["you"],imploded:true}:{depth:500,at:start,escaped:["p1","p2"],lost:[],imploded:false},players:[{id:"you",name:"Captain",total:19,earned:0,status:failed?"lost":"aboard"},{id:"p1",name:"Fin",total:32,earned:15,status:"escaped"},{id:"p2",name:"Bubble",total:25,earned:15,status:"escaped"}],ownChoice:null}})});
+ await fixture.goto(url);
+ await fixture.locator("#soloBadge").waitFor({state:"visible"});
+ await fixture.waitForFunction(()=>{const c=document.querySelector("#scene");return c.getContext("2d").getImageData(30,30,1,1).data[3]>0});
+ await fixture.screenshot({path:"visual-playtest/mobile-crush-zone-solo.png",fullPage:true});
+ fixtureDepth=700;fixturePhase="break";
+ await fixture.waitForFunction(()=>document.querySelector("#status").textContent==="IMPLOSION!");
+ await fixture.screenshot({path:"visual-playtest/mobile-implosion.png",fullPage:true});
+ await fixture.close();
  assert.deepEqual(errors,[],"Browser runtime errors");
  console.log("Mobile and desktop lobby, animated canvas, decision, banked score and responsive layout verified.");
 } finally {if(browser)await browser.close();server.kill();}
