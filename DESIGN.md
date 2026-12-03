@@ -1,0 +1,124 @@
+# Under Pressure — Game Design Document
+
+*How deep are you willing to go?*
+
+**Status:** Initial game vision (v0.1). Core gameplay rules are specified; balance, timing and lobby capacities are provisional.
+
+## 1. Vision
+
+Under Pressure is a fast-paced online multiplayer social party game combining push-your-luck, bluffing and chicken. Players share a submarine that continuously descends into the ocean. The deeper they travel, the more points they can earn, but at an unknown depth the submarine will implode. Escape to bank your points, or risk everything to outlast your friends.
+
+The game should take 30 seconds to explain, be playable with one thumb and be entertaining whether you are aboard or watching others tempt fate.
+
+**Design pillars:** Simple rules. Dramatic decisions. Unpredictable friends. Continuous motion. Short matches. Readable competition at any lobby size.
+
+## 2. Players and modes
+
+Do not hard-code a ten-player limit. Each active player makes one binary decision per turn, so larger rooms do not require longer turns.
+
+| Mode | Proposed players | Experience |
+| --- | ---: | --- |
+| Party | 3–12 | Private games with friends, personal rivalries and bluffing. |
+| Multiplayer | 13–32 | Larger competitive public or private lobbies. |
+| Mega Dive | 33–100 | Large-scale survival competition, with a shrinking crew and dramatic final survivors. |
+
+Use configurable room limits and one shared rules engine. Aim to validate 32-player matches in the first online implementation and design for 100-player matches from the beginning. Load-test larger rooms before advertising their capacity. These are initial targets, not verified limits or permanent caps.
+
+Support private rooms with invite links or join codes and public matchmaking. Public games should be able to start without filling a room to maximum capacity.
+
+## 3. Match structure
+
+- Six independent dives per match; target approximately 5–10 minutes total.
+- Everyone begins each dive aboard the same submarine, regardless of their prior result.
+- Each dive starts at a safe shallow depth. The sub descends through progressively more dangerous zones.
+- Each active player secretly chooses **STAY ABOARD** or **ESCAPE** during each decision window and can change their selection until the deadline.
+- Escaping banks the current safe depth's reward. Staying risks everything earned in that dive for the opportunity to go deeper.
+- The submarine's implosion depth is independently randomized each dive, shared by all players aboard and hidden from players.
+- Players can bluff, make promises and pressure one another throughout the dive.
+- Highest cumulative points after six dives wins. Equal scores share a placing in the initial rules.
+
+## 4. Live-feeling turn-based gameplay
+
+The mechanics are simultaneous and turn-based, but the presentation feels continuous and real-time. The submarine never stops moving while players make decisions.
+
+Each depth zone provides a short, fixed decision window (initial target: 5–8 seconds). The submarine visibly travels toward the next checkpoint. A moving depth gauge and countdown communicate exactly when choices lock. Both buttons communicate the current escape reward and the reward available if the next depth is safe.
+
+At the checkpoint boundary, choices resolve simultaneously. Escape pods launch, the crew count falls and the submarine either continues descending or implodes. Reveal animations blend into the descent rather than interrupting it with a static results screen.
+
+The server owns the deadline; devices animate between authoritative state updates. Players can change their decisions until the deadline. Show the provisional selection and acknowledgement clearly. For the prototype, if no valid selection is received, default to ESCAPE at the current safe depth. This timeout rule is provisional; missing or disconnected players must never stall a room.
+
+## 5. Scoring and risk
+
+Points increase progressively. These are initial balance targets, not finalized values.
+
+| Safe depth | Escape points | Conditional chance of implosion at next checkpoint |
+| --- | ---: | ---: |
+| 100 m | 1 | 0% |
+| 200 m | 3 | 5% |
+| 300 m | 6 | 10% |
+| 400 m | 10 | 25% |
+| 500 m | 15 | 40% |
+| 600 m | 21 | 60% |
+| 700 m | 28 | 100% |
+
+In this starting prototype, 800 m is the absolute failure boundary, not a bankable checkpoint. Sample a hidden implosion checkpoint once per dive according to the conditional hazards. Do not change the failure point based on player count or decisions, and never send it to clients. Exact risk percentages need not be displayed in the initial player interface.
+
+- **Escape:** Bank the points at the current safe checkpoint.
+- **Stay aboard:** Continue to the next checkpoint. If safe, the potential escape reward increases.
+- **Last aboard:** Keep playing. The last player may continue riding the submarine as deep as they dare, choosing STAY or ESCAPE at every checkpoint. No flat bonus, automatic escape, guaranteed points, protection or change in risk.
+- **Implosion:** Every player still aboard scores zero for that dive, including a lone remaining player. Previously escaped players retain their banked points. Prior dives' scores are unaffected.
+- **Everyone escapes:** The dive ends and every remaining player banks the normal points. No artificial last survivor.
+
+### Resolution order
+
+At the start of a decision window, D is the current safe checkpoint and the sub is visibly traveling toward the next checkpoint.
+
+1. At the deadline, lock every aboard player's latest valid choice.
+2. Resolve all ESCAPE choices simultaneously and bank points for D.
+3. If nobody remains aboard, end the dive.
+4. Otherwise, cross the next checkpoint. If it is the hidden implosion checkpoint, award zero for this dive to every player still aboard and end the dive.
+5. If the checkpoint is safe, update the available reward and open the next decision window, even when only one player remains aboard.
+
+Example: At 500 m, two players remain. One escapes and banks 15 points. The other stays. If the submarine safely reaches 600 m, the last player can escape for 21 or risk another descent. If they stay and the sub implodes at 700 m, they get zero. Last aboard is a dramatic situation, not a separate scoring privilege.
+
+Resolve all choices as a batch, independent of network arrival order. The last player cannot bypass the implosion or receive points for an unsafe checkpoint.
+
+## 6. Social and spectator experience
+
+A dive should become more dramatic as the crew thins out. In a 100-player match, watching the crew count fall from 100 to 60 to 23 to 8 to 2 is part of the entertainment.
+
+- Escaped players remain in the match and watch the submarine continue in real time. They can see the depth, remaining players, banked round scores and reactions, but not unrevealed decisions.
+- Small rooms emphasize individual crew members and reactions. Large rooms emphasize aboard/escaped counts, compact standings and selected avatars rather than rendering every crew member at full size.
+- As the number of aboard players shrinks, spotlight the final few crew members and ultimately the lone holdout.
+- Give spectators expressive emotes and reactions. Support friends talking and bluffing; use rate-limited emotes/preset messages for large public rooms initially rather than making unrestricted public voice chat a requirement.
+- Return every player to the next dive automatically after a brief score reveal. Avoid eliminating someone from the entire match early.
+
+## 7. Art and audio direction
+
+Colorful, expressive, cartoon-style submarine interiors and customizable crew members. Comedic disaster, not realistic horror.
+
+The submarine should feel alive: moving ocean scenery through the portholes, a descending exterior view, bobbing crew, wobbling fixtures, rattling pipes, warning lights, growing cracks, sprays of water, escalating alarms and increasingly frantic music. Escape pods should visibly launch and the implosion should be a dramatic stylized payoff.
+
+The deeper the dive, the stronger the audiovisual pressure. Flavor animations should not reveal the exact hidden failure checkpoint. Never rely on color or audio alone to communicate a deadline or a gameplay-critical state. Offer reduced-motion and audio controls.
+
+The core interface is mobile-first: large STAY and ESCAPE buttons, depth and deadline prominently visible, current reward, next safe reward, aboard count and a compact leaderboard. Scale layouts to tablets and desktop without changing the mechanics.
+
+## 8. Multiplayer implementation principles
+
+- Server-authoritative match state, hidden failure checkpoint, deadlines, decision validation, score ledger and round resolution.
+- One decision per player per checkpoint (latest accepted choice wins); include match/dive/turn identifiers to reject stale or duplicated input.
+- Publish shared state and batched outcomes rather than broadcasting each private decision. Never reveal choices before the deadline.
+- Clients interpolate visuals locally from authoritative phase timestamps; the game does not require a server physics update for every animation frame.
+- Reconnect to a current match snapshot and score ledger; expired decisions cannot be replayed. New arrivals may spectate but cannot enter an ongoing competitive match as active players.
+- Test simultaneous escapes, last-player continuation, lone-player escape, lone-player implosion, all-player implosion, missed deadlines, reconnects, duplicate messages, and 3-, 12-, 32- and 100-player rooms.
+- Measure server deadline accuracy, message volume, result delivery latency and mobile rendering performance before increasing advertised lobby sizes.
+
+## 9. Initial scope and playtesting
+
+Build the full core loop first: lobby and join code, synchronized live descent, secret simultaneous choices, scoring, last-player continuation, spectator mode, six-dive standings and rematch. Prioritize animation and sound from the first playable prototype.
+
+Do not add character abilities, inventories, complicated objectives or gameplay-affecting power-ups at launch. Cosmetic crew customization and additional submarine looks can expand later without altering fair competition.
+
+Playtest the reward curve, hidden implosion distribution, decision duration, timeout behavior, match length and the tension of playing as the last remaining crew member. Compare small and large rooms using the same rules. Check whether most players have meaningful decisions and whether escaped players remain entertained.
+
+The goal is not to make the submarine simulation complicated. The goal is to make choosing whether to stay an unforgettable social moment.
