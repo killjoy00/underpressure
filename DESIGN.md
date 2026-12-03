@@ -65,11 +65,11 @@ Points increase progressively. These are initial balance targets, not finalized 
 | 1,000 m | 55 | 60% |
 | Deeper | Add the next increment | 60% |
 
-Owner decision: remove the absolute failure boundary. Every 100 m checkpoint remains bankable, with points n(n+1)/2 at checkpoint n (depth = 100n m). From 600 m onward the next descent has a 60% conditional implosion risk. After escape choices resolve, use one private random roll for the remaining crew at each risky crossing, equivalent in distribution to an unbounded hidden failure depth. No checkpoint has a 100% failure chance. Risk never depends on the number of players or their choices; no future outcome is communicated to clients. Exact risk percentages need not be displayed.
+Owner decision: remove the absolute failure boundary. Every 100 m checkpoint remains bankable, with points n(n+1)/2 at checkpoint n (depth = 100n m). The baseline next-descent risk is 60% from 600 m onward. Each dive samples a secret fragility multiplier uniformly from 0.65 to 1.35 (39–81% deep-water risk), independently of previous dives. The first crossing remains safe. After escape choices resolve, use one private random roll for the remaining crew at each risky crossing, equivalent in distribution to an unbounded hidden failure depth. No checkpoint has a 100% failure chance. Risk never depends on the number of players or their choices; no future outcome is communicated to clients. Exact risk percentages need not be displayed.
 
 - **Escape:** Bank the points at the current safe checkpoint.
 - **Stay aboard:** Continue to the next checkpoint. If safe, the potential escape reward increases.
-- **Last aboard:** Keep playing. The last player may continue riding the submarine as deep as they dare, choosing STAY or ESCAPE at every checkpoint. No flat bonus, automatic escape, guaranteed points, protection or change in risk.
+- **Last aboard:** Keep playing. The last player may continue riding the submarine as deep as they dare, choosing STAY or ESCAPE at every checkpoint. No automatic escape, guaranteed points, protection or change in risk. A deliberate last-aboard escape qualifies for the same +1 Solo Launch rule as any sole launch.
 - **Implosion:** Every player still aboard scores zero for that dive, including a lone remaining player. Previously escaped players retain their banked points. Prior dives' scores are unaffected.
 - **Everyone escapes:** The dive ends and every remaining player banks the normal points. No artificial last survivor.
 
@@ -83,7 +83,7 @@ At the start of a decision window, D is the current safe checkpoint and the sub 
 4. Otherwise, cross the next checkpoint. If the shared private roll triggers an implosion, award zero for this dive to every player still aboard and end the dive.
 5. If the checkpoint is safe, update the available reward and open the next decision window, even when only one player remains aboard.
 
-Example: At 500 m, two players remain. One escapes and banks 15 points. The other stays. If the submarine safely reaches 600 m, the last player can escape for 21 or risk another descent. If they stay and the sub implodes at 700 m, they get zero. Last aboard is a dramatic situation, not a separate scoring privilege.
+Example: At 500 m, two players remain. One escapes and banks 15 points. The other stays. If the submarine safely reaches 600 m, the last player can escape for 21 or risk another descent. If they stay and the sub implodes at 700 m, they get zero. Last aboard is a dramatic situation, not a separate scoring privilege; a sole deliberate launch earns +1 under the same universal rule. A deliberate escape immediately before an implosion also earns +2.
 
 Resolve all choices as a batch, independent of network arrival order. The last player cannot bypass the implosion or receive points for an unsafe checkpoint.
 
@@ -163,4 +163,8 @@ Review of the captured storybook pass: relocate the depth/hull instrument above 
 
 ### Unbounded descent (owner decision)
 
-There is no forced 800 m implosion or other guaranteed terminal depth. Preserve the existing six-dive match, timing and shallow reward/risk schedule. Keep the 60% deep-water conditional risk indefinitely and continue the triangular reward ladder. No new escape bonus or other scoring changes are authorized by this decision.
+There is no forced 800 m implosion or other guaranteed terminal depth. Preserve the existing six-dive match, timing and shallow reward/risk schedule. Keep the 60% deep-water baseline indefinitely and continue the triangular reward ladder. The subsequent owner-approved incentive pass varies this baseline by private per-dive fragility and adds escape bonuses.
+
+### Owner-approved escape incentives and variable hull risk
+
+A deliberate escape earns +1 Solo Launch when it is the only escape at that checkpoint (including last aboard). Every deliberate escape on the same checkpoint as a shared implosion earns +2 Close Call. Bonuses stack, are applied only after the simultaneous batch resolves, and are included once in match totals and the dive ledger. Timeout escapes receive base points only; previously launched pods never earn a retroactive bonus. Each dive privately samples a uniform fragility multiplier from 0.65 to 1.35 and multiplies the existing conditional risks by it. The opening crossing stays safe; deeper risk never reaches 100%. The multiplier and future rolls are not in public snapshots; visual damage remains tied to depth. The rescue-pod party shows the actual escaped crew, their customized pods and public emotes, provides direct party reactions, and plays a lighter musical motif. No prediction or scoring opportunity is added for spectators.

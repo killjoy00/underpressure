@@ -1,9 +1,10 @@
 export const points=[1,3,6,10,15,21,28];
-// Preserve the existing reward ladder and early hazards. All deeper checkpoints
-// have the same 60% conditional risk: no forced implosion at any depth.
+// Baseline ladder. Every dive samples its own private hull fragility multiplier.
+// Neither the multiplier nor its conditional risks are included in snapshots.
 export const hazards=[0,.05,.1,.25,.4,.6,.6];
 export const pointsAt=turn=>(turn+1)*(turn+2)/2;
-export const hazardAt=turn=>hazards[Math.min(turn,hazards.length-1)];
+export const hazardAt=(turn,fragility=1)=>hazards[Math.min(turn,hazards.length-1)]*fragility;
+export const escapeBonuses=Object.freeze({closeCall:2,soloLaunch:1});
 export const animals=["otter","axolotl","cat","frog","penguin","rabbit","pufferfish","crab","seal","shark","turtle","octopus"];
 export const suits=["sunshine","mint","coral","lavender","sky","rose","lime","lemon","navy","peach","plum","ice"];
 export const accessories=["none","captain","beanie","bow","crown","snorkel","flower","headphones"];
@@ -14,11 +15,11 @@ const personalities=[{name:"Captain Clam",style:"Steady"},{name:"Pebble",style:"
 function hash(id){let n=2166136261;for(const c of String(id))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return n}
 export function appearance(id,value={}){const h=hash(id);return {animal:animals.includes(value?.animal)?value.animal:animals[(h>>>8)%animals.length],suit:suits.includes(value?.suit)?value.suit:suits[h%suits.length],accessory:accessories.includes(value?.accessory)?value.accessory:"none",pod:podStyles.includes(value?.pod)?value.pod:"classic"}}
 export function botProfile(i){const p=personalities[(i-1)%personalities.length];return {...p,name:p.name+(i>personalities.length?" "+Math.ceil(i/personalities.length):""),appearance:{animal:animals[(i-1)%animals.length],suit:suits[(i-1)%suits.length],accessory:accessories[i%accessories.length],pod:podStyles[(i-1)%podStyles.length]}}}
-function resetStats(p){p.total=0;p.earned=0;p.deepest=0;p.early=0;p.implosions=0;p.soloEscapes=0;p.status="ready";p.previousRank=null;p.rank=null;p.dives=[]}
+function resetStats(p){p.total=0;p.earned=0;p.deepest=0;p.early=0;p.implosions=0;p.soloEscapes=0;p.closeCalls=0;p.soloLaunches=0;p.basePoints=0;p.closeCallBonus=0;p.soloLaunchBonus=0;p.status="ready";p.previousRank=null;p.rank=null;p.dives=[]}
 export function standings(players){const sorted=[...players].filter(p=>p.status!=="spectator").sort((a,b)=>b.total-a.total||a.id.localeCompare(b.id));return sorted.map((p,i)=>({id:p.id,rank:i&&p.total===sorted[i-1].total?sorted.findIndex(q=>q.total===p.total)+1:i+1}))}
 export class Match{
- constructor({capacity=100,turnMs=6500,breakMs=4000,rounds=6,random=Math.random,publicRoom=false}={}){
-  Object.assign(this,{capacity,turnMs,breakMs,rounds,random,publicRoom,players:new Map(),phase:"lobby",match:0,round:0,turn:0,started:0,deadline:0,revision:0,last:null,choices:new Map(),host:null,messages:[],messageId:0,lastReaction:new Map(),queueDeadline:0,solo:null,soloOutcome:null});
+ constructor({capacity=100,turnMs=6500,breakMs=4000,rounds=6,random=Math.random,riskRandom=random,publicRoom=false}={}){
+  Object.assign(this,{capacity,turnMs,breakMs,rounds,random,riskRandom,publicRoom,players:new Map(),phase:"lobby",match:0,round:0,turn:0,started:0,deadline:0,revision:0,last:null,choices:new Map(),host:null,messages:[],messageId:0,lastReaction:new Map(),queueDeadline:0,solo:null,soloOutcome:null});
  }
  add(id,name,bot=false,identity={},personality=""){
   if(this.players.has(id)||this.players.size>=this.capacity)throw Error("Room full or duplicate player");
@@ -49,7 +50,8 @@ export class Match{
  }
  begin(now){
   this.round++;this.turn=0;this.phase="dive";this.last=null;this.solo=null;this.soloOutcome=null;
-  for(const p of this.players.values())if(p.status!=="spectator"){p.status=p.departed?"left":!p.connected&&!p.bot?"away":"aboard";p.earned=0;p.previousRank=p.rank;}
+  this.fragility=.65+.70*Math.max(0,Math.min(1,this.riskRandom()));
+  for(const p of this.players.values())if(p.status!=="spectator"){p.status=p.departed?"left":!p.connected&&!p.bot?"away":"aboard";p.earned=0;p.basePoints=0;p.closeCallBonus=0;p.soloLaunchBonus=0;p.previousRank=p.rank;}
   this.open(now);
  }
  open(now){
@@ -83,17 +85,24 @@ export class Match{
   if(this.phase!=="dive"||now<this.deadline)return false;
   const escaped=[],lost=[];
   for(const p of this.players.values())if(p.status==="aboard"&&(this.choices.get(p.id)?.choice??"escape")==="escape"){
-   p.status="escaped";p.earned=pointsAt(this.turn);p.total+=p.earned;p.deepest=Math.max(p.deepest,(this.turn+1)*100);if(this.turn===0)p.early++;p.dives.push({round:this.round,depth:(this.turn+1)*100,points:p.earned,outcome:"escaped",solo:this.solo===p.id});
-   if(this.solo===p.id){p.soloEscapes++;this.soloOutcome={id:p.id,escaped:true,points:p.earned,depth:(this.turn+1)*100};}
-   escaped.push(p.id);
+   p.status="escaped";escaped.push(p.id);
   }
   const aboard=[...this.players.values()].filter(p=>p.status==="aboard");
-  // One private shared roll per risky crossing, after resolving all escape choices.
-  // This is distribution-equivalent to sampling an unlimited failure depth in advance.
-  const risk=hazardAt(this.turn);
+  // Resolve the shared crossing before calculating escape bonuses. Timeout escapes
+  // keep base points but earn neither bonus; no reward is revealed before lock.
+  const risk=hazardAt(this.turn,this.fragility);
   const failed=aboard.length>0&&risk>0&&this.random()<risk;
+  const bonuses=[];
+  for(const id of escaped){const p=this.players.get(id),explicit=this.choices.get(id)?.choice==="escape";
+   p.basePoints=pointsAt(this.turn);p.closeCallBonus=explicit&&failed?escapeBonuses.closeCall:0;p.soloLaunchBonus=explicit&&escaped.length===1?escapeBonuses.soloLaunch:0;
+   p.earned=p.basePoints+p.closeCallBonus+p.soloLaunchBonus;p.total+=p.earned;p.deepest=Math.max(p.deepest,(this.turn+1)*100);if(this.turn===0)p.early++;
+   if(p.closeCallBonus)p.closeCalls++;if(p.soloLaunchBonus)p.soloLaunches++;
+   p.dives.push({round:this.round,depth:(this.turn+1)*100,points:p.earned,basePoints:p.basePoints,closeCallBonus:p.closeCallBonus,soloLaunchBonus:p.soloLaunchBonus,outcome:"escaped",solo:this.solo===id});
+   if(this.solo===id){p.soloEscapes++;this.soloOutcome={id,escaped:true,points:p.earned,depth:(this.turn+1)*100};}
+   if(p.closeCallBonus||p.soloLaunchBonus)bonuses.push({id,closeCall:p.closeCallBonus,soloLaunch:p.soloLaunchBonus});
+  }
   if(failed)for(const p of aboard){p.status="lost";p.implosions++;p.dives.push({round:this.round,depth:(this.turn+2)*100,points:0,outcome:"lost",solo:this.solo===p.id});lost.push(p.id);if(this.solo===p.id)this.soloOutcome={id:p.id,escaped:false,points:0,depth:(this.turn+2)*100};}
-  this.last={depth:(this.turn+1)*100,escaped,lost,imploded:failed,at:now};
+  this.last={depth:(this.turn+1)*100,escaped,lost,bonuses,imploded:failed,at:now};
   this.choices.clear();for(const r of standings(this.players.values()))this.players.get(r.id).rank=r.rank;
   if(failed||!aboard.length){this.phase=this.round===this.rounds?"finished":"break";this.started=now;this.deadline=this.phase==="break"?now+this.breakMs:0;this.revision++;}
   else{this.turn++;if(aboard.length===1)this.solo=aboard[0].id;this.open(now);}

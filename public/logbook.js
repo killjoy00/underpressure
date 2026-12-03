@@ -29,14 +29,14 @@ export function renderDiveDeck(s,id,scene){
  if(!aboard.some(p=>p.id===focusId))focusId="";if(aboard.length===1)focusId=aboard[0].id;
  scene.focus=focusId;
  $("spectatorDeck").hidden=!watching;
- $("deckHeadline").textContent=aboard.length===1?"The final holdout":aboard.length+" still aboard";
+ $("deckHeadline").textContent=me?.status==="escaped"?"You made it!":aboard.length===1?"The final holdout":aboard.length+" still aboard";$("partyOcean").hidden=!safe.length;$("partyReactions").hidden=me?.status!=="escaped";$("partyCaption").textContent=safe.length+" rescued · "+aboard.length+" still aboard";
  $("deckSafe").textContent=me?.status==="escaped"?"You banked "+me.earned+" pts":me?.status==="spectator"?"Watching the current expedition":"Watching live";
  $("podCount").textContent=safe.length+" safe";
  const k=s.match+":"+s.round+":"+s.revision+":"+focusId+":"+watching;if(k!==podKey){podKey=k;
- $("safePods").replaceChildren(...safe.map(p=>{const n=el("div","safe-pod");n.append(portrait(p,30),el("small","",p.id===id?"You":p.name),el("b","",p.earned+" pts"));return n}));
+ $("safePods").replaceChildren(...safe.map(p=>{const n=el("div","safe-pod");n.append(portrait(p,30),el("small","",p.id===id?"You":p.name),el("b","",p.earned+" pts"));if(p.soloLaunchBonus||p.closeCallBonus)n.append(el("small","pod-bonus",[p.soloLaunchBonus?"Solo +1":"",p.closeCallBonus?"Close Call +2":""].filter(Boolean).join(" · ")));return n}));
  $("watchCrew").replaceChildren(...aboard.map(p=>{const n=el("button","watch-diver"+(focusId===p.id?" focused":""));n.type="button";n.append(portrait(p,30),el("small","",p.name));n.onclick=()=>{focusId=focusId===p.id?"":p.id;scene.focus=focusId;podKey="";renderDiveDeck(s,id,scene)};return n}));
  }
  const details=(me?.dives||[]),dk=s.match+":"+details.map(d=>d.round+"-"+d.outcome+"-"+d.depth).join(":")+":"+s.phase;if(dk!==detailKey){detailKey=dk;
- $("diveHistory").replaceChildren(...Array.from({length:s.rounds||6},(_,i)=>{const d=details.find(x=>x.round===i+1),n=el("div","dive-cell "+(d?d.outcome:i+1===s.round&&s.phase==="dive"?"current":""));n.append(el("small","","D"+(i+1)),el("b","",d?d.points+" pts":i+1===s.round&&s.phase==="dive"?"Live":"–"),el("small","",d?d.depth+" m"+(d.solo?" ★":""):""));return n}));}
+ $("diveHistory").replaceChildren(...Array.from({length:s.rounds||6},(_,i)=>{const d=details.find(x=>x.round===i+1),n=el("div","dive-cell "+(d?d.outcome:i+1===s.round&&s.phase==="dive"?"current":""));n.append(el("small","","D"+(i+1)),el("b","",d?d.points+" pts":i+1===s.round&&s.phase==="dive"?"Live":"–"),el("small","",d?d.depth+" m"+(d.solo?" ★":"")+((d.soloLaunchBonus||0)+(d.closeCallBonus||0)>0?" +"+((d.soloLaunchBonus||0)+(d.closeCallBonus||0))+" bonus":""):""));return n}));}
  $("diveTrack").hidden=s.phase==="lobby";
 }

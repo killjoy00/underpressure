@@ -6,7 +6,7 @@ import { mkdir, writeFile, stat } from "node:fs/promises";
 import assert from "node:assert/strict";
 const port=3221,url="http://localhost:"+port,dir="gameplay-preview";
 await mkdir(dir,{recursive:true});
-const server=spawn(process.execPath,["--input-type=module","-e",'let draws=0;Math.random=()=>++draws%7===0?.01:.999;await import("./server.mjs")'],{env:{...process.env,PORT:String(port)},stdio:"inherit"});
+const server=spawn(process.execPath,["--input-type=module","-e",'let draws=-1;Math.random=()=>{draws++;return draws===0?.5:draws%7===0?.01:.999};await import("./server.mjs")'],{env:{...process.env,PORT:String(port)},stdio:"inherit"});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,timeout=15000){const end=Date.now()+timeout;while(Date.now()<end){try{const x=await fn();if(x)return x}catch{}await wait(100)}throw Error("Timed out")}
 async function api(path,data,session){const r=await fetch(url+path,{method:data===undefined?"GET":"POST",headers:{"Content-Type":"application/json",...(session?{Authorization:"Bearer "+session.key}:{})},...(data===undefined?{}:{body:JSON.stringify(data)})});const j=await r.json();if(!r.ok)throw Error(j.error||String(r.status));return j}

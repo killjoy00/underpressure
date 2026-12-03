@@ -20,7 +20,7 @@ try{
  await host.locator("#create").click();await host.locator("#game").waitFor({state:"visible"});const a=await host.evaluate(()=>JSON.parse(localStorage.getItem("up-session")));
  const join=async name=>(await request("/api/rooms/"+a.code+"/join",{name})).data;
  const b=await join("Fin"),c=await join("Pebble");
- assert.ok(b.key&&c.key);await host.waitForFunction(()=>document.querySelector("#count").textContent.includes("3"));
+ assert.ok(b.key&&c.key);const rescued=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});rescued.on("pageerror",e=>errors.push(e.message));await rescued.addInitScript(session=>localStorage.setItem("up-session",JSON.stringify(session)),b);await rescued.goto(url);await host.waitForFunction(()=>document.querySelector("#count").textContent.includes("3"));
  assert.deepEqual((await state(a)).players.find(p=>p.id===a.id).appearance,{animal:"octopus",suit:"plum",accessory:"crown",pod:"teacup"});
  // Heartbeat the other real sessions; these clients deliberately let the timeout default to escape.
  const heartbeat=setInterval(()=>Promise.all([state(b),state(c)]).catch(()=>{}),1200);
@@ -33,20 +33,20 @@ try{
  assert.equal((await act(late,"choice",{match:1,round:1,turn:0,choice:"stay",seq:1})).ok,false);
  await host.locator("#soloBadge").waitFor({state:"visible",timeout:12000});
  assert.match(await host.locator("#soloBadge").textContent(),/LAST ABOARD/);
- assert.equal((await act(b,"react",{code:"heart"})).ok,true);
+ await rescued.locator("#partyOcean").waitFor({state:"visible",timeout:4000});assert.ok(await rescued.locator("#partyScene").evaluate(c=>c.width>0&&c.height>0));await rescued.locator("[data-party-code=heart]").click();
  await host.waitForFunction(()=>document.querySelector("#liveChatter").textContent.includes("Heart"));
  // Reconnect the actual host while the sole survivor. The secret choice and chosen look remain valid.
  await host.reload();await host.locator("#soloBadge").waitFor({state:"visible",timeout:4000});
- await host.locator("#escape").click();await host.waitForFunction(()=>document.querySelector("#total").textContent==="3 points",{},{timeout:12000});
- console.log("PASS: real private room, identity, private choice, emote, late spectator, solo spotlight, reload, solo escape");
+ await host.locator("#escape").click();await host.waitForFunction(()=>document.querySelector("#total").textContent==="4 points",{},{timeout:12000});
+ assert.match(await host.locator("#diveScoreNote").textContent(),/Solo Launch/);console.log("PASS: real private room, identity, private choice, rescue pod party, spectator emote, solo spotlight, reload, solo escape bonus");
  for(let round=2;round<=6;round++){
   await host.waitForFunction(r=>document.querySelector("#round").textContent==="DIVE "+r+"/6"&&!document.querySelector("#escape").disabled,round,{timeout:16000});
-  await host.locator("#escape").click();await host.waitForFunction(n=>document.querySelector("#total").textContent===n+" points",round+2,{timeout:12000});
+  await host.locator("#escape").click();await host.waitForFunction(n=>document.querySelector("#total").textContent===n+" points",round+3,{timeout:12000});
  }
  await host.locator("#victoryStage").waitFor({state:"visible",timeout:10000});
  assert.match(await host.locator("#victoryWinner").textContent(),/You/);
- const final=await state(a);assert.equal(final.phase,"finished");assert.equal(final.players.find(p=>p.id===a.id).total,8);assert.equal(final.players.find(p=>p.id===a.id).dives.length,6);assert.equal(final.players.find(p=>p.id===b.id).total,6);
- const log=await host.evaluate(()=>JSON.parse(localStorage.getItem("up-logbook-v1")));assert.equal(log.length,1);assert.equal(log[0].total,8);
+ const final=await state(a);assert.equal(final.phase,"finished");assert.equal(final.players.find(p=>p.id===a.id).total,9);assert.equal(final.players.find(p=>p.id===a.id).dives.length,6);assert.equal(final.players.find(p=>p.id===b.id).total,6);
+ const log=await host.evaluate(()=>JSON.parse(localStorage.getItem("up-logbook-v1")));assert.equal(log.length,1);assert.equal(log[0].total,9);
  await host.locator("#resultVictory").click();await host.getByRole("button",{name:/Last Aboard Unlocked/}).click();assert.equal(await host.locator("#equipVictory").isEnabled(),true);await host.locator("#equipVictory").click();await host.locator("#closeVictory").click();
  const v=await host.evaluate(()=>JSON.parse(localStorage.getItem("up-victories")));assert.equal(v.selected,"spotlight");assert.ok(v.unlocked.includes("salute")&&v.unlocked.includes("bubble"));
  await host.locator("#start").click();await host.waitForFunction(()=>document.querySelector("#round").textContent==="DIVE 1/6"&&document.querySelector("#total").textContent==="0 points",{},{timeout:8000});assert.equal((await state(a)).match,2);
@@ -55,6 +55,6 @@ try{
  // Actual public matchmaking and offline browser entry.
  const queue=async name=>(await request("/api/queue",{name,capacity:12})).data;
  const [q1,q2,q3]=await Promise.all([queue("Queue1"),queue("Queue2"),queue("Queue3")]);assert.equal(q1.code,q2.code);assert.equal(q1.code,q3.code);await until(async()=>{const s=await state(q1);return s.phase==="dive"&&s});console.log("PASS: public queue automatically starts with three players");
- const offline=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});offline.on("pageerror",e=>errors.push(e.message));await offline.goto(url);await offline.locator("#botCount").selectOption("2");await offline.locator("#offline").click();await offline.locator("#start").click();await offline.locator("#escape").waitFor({state:"visible"});await offline.locator("#escape").click();await offline.waitForFunction(()=>document.querySelector("#total").textContent==="1 points",{},{timeout:12000});await offline.locator("#leave").click();await offline.locator("#lobby").waitFor({state:"visible"});console.log("PASS: offline play, configurable bots, escape, return to menu");
+ const offline=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});offline.on("pageerror",e=>errors.push(e.message));await offline.goto(url);await offline.locator("#botCount").selectOption("2");await offline.locator("#offline").click();await offline.locator("#start").click();await offline.locator("#escape").waitFor({state:"visible"});await offline.locator("#escape").click();await offline.waitForFunction(()=>/^[12] points$/.test(document.querySelector("#total").textContent),{},{timeout:12000});await offline.locator("#leave").click();await offline.locator("#lobby").waitFor({state:"visible"});console.log("PASS: offline play, configurable bots, escape, return to menu");
  assert.deepEqual(errors,[],"Browser runtime errors");
 }finally{if(browser)await browser.close();server.kill()}

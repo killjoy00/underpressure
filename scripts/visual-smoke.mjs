@@ -28,7 +28,7 @@ try {
   assert.equal(await page.evaluate(()=>document.querySelector("#escape").getBoundingClientRect().bottom<=innerHeight),true,"Escape button must be visible without scrolling");
   await page.screenshot({path:"visual-playtest/"+label+"-dive.png",fullPage:true});
   await page.locator("#escape").click();
-  await page.waitForFunction(()=>document.querySelector("#total").textContent==="1 points",{},{timeout:12000});
+  await page.waitForFunction(()=>/^[12] points$/.test(document.querySelector("#total").textContent),{},{timeout:12000});
   await page.screenshot({path:"visual-playtest/"+label+"-escaped.png",fullPage:true});
   assert.equal(await page.locator("#diveSummary").isVisible(),true);
   await page.close();

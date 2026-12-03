@@ -40,6 +40,7 @@ export class DiveAudio{
  cue(k){switch(k){
  case "boom":this.play("thump",.87,.47);this.play("splash",.82,.28,.06);[.63,.91,1.13,.75].forEach((x,i)=>this.bubble(x,.13+i*.09,.15));this.note(45,.19,.34,"bass");this.buzz([75,55,100]);break;
  case "escape":this.play("splash",1.4,.11);this.bubble(1.08,0,.21);this.bubble(1.46,.10,.15);this.phrase([67,72,76],.085,.17);this.buzz(25);break;
+ case "bonus":this.phrase([72,76,79],.13,.16,"mallet");this.bubble(1.15,.35,.10);break;
  case "few":this.phrase([64,67,69,72],.15,.20,"pluck");this.note(48,.13,0,"bass");break;
  case "duel":this.phrase([60,63,67],.18,.17,"mallet");this.play("wood",.83,.12,.32);break;
  case "solo":this.phrase([67,65,64,60],.21,.18,"pluck");this.bubble(.9,.7,.13);this.buzz([20,35,45]);break;
@@ -49,17 +50,18 @@ export class DiveAudio{
  case "react":this.bubble(1.32,0,.10);break;
  case "dive":this.phrase([55,60,64,67],.135,.17,"pluck");this.note(48,.14,.02,"bass");this.bubble(.75,.45,.11);break;
  }}
- update(s){const dive=s.match+":"+s.round;if(dive!==this.dive){this.dive=dive;this.step=0;this.few="";this.damage=-1;this.lastClock=""}
- const k=dive+":"+s.turn+":"+s.phase;if(k!==this.key){this.key=k;if(s.last?.imploded&&s.phase!=="dive")this.cue("boom");else if(s.last?.escaped?.length)this.cue("escape");else if(s.phase==="dive"&&s.turn===0)this.cue("dive");if(s.phase==="finished")this.cue("win")}
+ update(s,id){const dive=s.match+":"+s.round;if(dive!==this.dive){this.dive=dive;this.step=0;this.few="";this.damage=-1;this.lastClock=""}
+ const k=dive+":"+s.turn+":"+s.phase;if(k!==this.key){this.key=k;if(s.last?.imploded&&s.phase!=="dive")this.cue("boom");else if(s.last?.escaped?.length)this.cue("escape");else if(s.phase==="dive"&&s.turn===0)this.cue("dive");if(s.phase==="finished")this.cue("win");if(s.last?.bonuses?.some(b=>b.id===id))this.cue("bonus")}
  const n=s.players.filter(p=>p.status==="aboard").length,few=s.phase==="dive"&&n>0&&n<=4?dive+":"+n:"";if(few&&few!==this.few)this.cue(n===1?"solo":n===2?"duel":"few");this.few=few;
  const m=s.messages?.at(-1);if(m&&m.id!==this.message){this.message=m.id;if(["wave","dance","heart","laugh","cheer"].includes(m.code))this.bubble(1.5,0,.08)}
  }
- tick(s,remain){if(!this.ready()||s.phase!=="dive"||document.hidden)return;const now=performance.now(),live=s.depth+Math.max(0,Math.min(1,1-remain/(s.deadline-s.started||6500)))*100,stress=Math.max(0,Math.min(1,(live-100)/600)),level=live>=650?4:live>=500?3:live>=350?2:live>=200?1:0;
+ tick(s,remain,id){if(!this.ready()||s.phase!=="dive"||document.hidden)return;const now=performance.now(),live=s.depth+Math.max(0,Math.min(1,1-remain/(s.deadline-s.started||6500)))*100,stress=Math.max(0,Math.min(1,(live-100)/600)),level=live>=650?4:live>=500?3:live>=350?2:live>=200?1:0;
  if(level!==this.damage){this.damage=level;if(level)this.creak(level)}
  if(now>this.nextCreak&&level>=2){this.nextCreak=now+4100-stress*1600;this.play("creak",.83+stress*.2,.09+stress*.07);this.play("splash",1.2,.055,.13)}
  if(now>this.nextBubble){this.nextBubble=now+2300-stress*1200+Math.random()*600;this.bubble(.7+Math.random()*.44,0,.08)}
  if(now>this.nextAir){this.nextAir=now+1700;this.play("air",.85,.10)}
  const n=s.players.filter(p=>p.status==="aboard").length,solo=n===1,few=n>0&&n<=4;
+ const rescued=s.players.some(p=>p.id===id&&p.status==="escaped");if(rescued){if(now-this.noteAt>490){this.noteAt=now;const tune=[60,64,67,72,69,67,64,67];this.note(tune[this.step++%tune.length],.13,0,"mallet");if(this.step%4===0)this.note(48,.11,0,"bass")}return;}
  const clock=remain<1600?Math.ceil(remain/550):-1;if(clock>=0&&clock!==this.lastClock){this.lastClock=clock;this.play("wood",clock===1?1.25:1.04,.16)}else if(clock<0)this.lastClock="";
  const interval=(solo?340:few?385:470)-stress*45;if(now-this.noteAt<interval)return;this.noteAt=now;
  // A gentle 6/8-like lilt. Short bass notes and soft wood replace regular electronic clicks.

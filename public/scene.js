@@ -290,3 +290,22 @@ export function drawVictory(canvas,p,style="confetti",time=0,reduced=false){
  const pose=style==="salute"?"salute":style==="carnival"?"dance":style==="spotlight"?"flex":style==="bubble"?"wave":"cheer";
  animal(c,{player:p,x:160,y:111,scale:1.15},t,0,false,pose);
 }
+
+/** Safe crew party: actual escaped divers, their selected pods, and public reactions only. */
+let rescueFrame=0;
+export function drawRescueParty(canvas,s,id,reduced=false){
+ const now=performance.now();if(now-rescueFrame<45||!canvas.clientWidth||!canvas.clientHeight)return;rescueFrame=now;
+ const safe=s.players.filter(p=>p.status==="escaped").sort((a,b)=>a.id===id?-1:b.id===id?1:a.id.localeCompare(b.id));
+ const c=canvas.getContext("2d"),dpr=Math.min(2,devicePixelRatio||1),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ const W=1000,H=300,t=reduced?0:now/1000;c.setTransform(w/W,0,0,h/H,0,0);c.fillStyle=gradient(c,0,0,0,H,[[0,"#bcefe5"],[.45,"#83d7d7"],[1,"#499db6"]]);c.fillRect(0,0,W,H);
+ for(let i=0;i<9;i++){const x=wrap(i*124+t*7,1100)-30;path(c,null,"#eafaf466",3,p=>{p.moveTo(x,28+i%3*12);p.quadraticCurveTo(x+34,12+i%3*12,x+69,28+i%3*12)})}
+ for(let i=0;i<22;i++){const a=wrap(i*.137-t*.11,1),x=wrap(i*97+Math.sin(t+i)*7,W);oval(c,x,25+a*H,2+i%5,2+i%5,null,"#dff9f5a0",1.7)}
+ if(!safe.length)return;
+ const cols=Math.min(safe.length,safe.length<=6?6:safe.length<=20?8:12),rows=Math.ceil(safe.length/cols),cw=920/cols,ch=258/rows,sc=Math.min(safe.length===1?1.8:1.25,cw/85,ch/115);
+ safe.forEach((q,i)=>{const row=Math.floor(i/cols),col=i%cols,n=Math.min(cols,safe.length-row*cols),x=500+(col-(n-1)/2)*cw,y=35+(row+.65)*ch+Math.sin(t*2+i)*3*sc;
+  const latest=(s.messages||[]).filter(m=>m.player===q.id&&Date.now()-(m.at||0)<5000).at(-1),em=latest?.code||(q.id===id?"wave":"cheer");
+  oval(c,x,y+39*sc,34*sc,7*sc,"#26698533");pod(c,x,y+20*sc,.9*sc,crewColor(q.id,q.appearance?.suit),q.appearance?.pod,null,t*.3);
+  animal(c,{player:q,x,y:y-10*sc,scale:sc*.75},t,0,q.id===id,em,false);
+  if(safe.length<=20||q.id===id){const name=q.id===id?"YOU":q.name.slice(0,12);const fs=Math.max(10,Math.min(18,13*sc));rr(c,x-Math.max(22,name.length*fs*.28+5),y+44*sc-fs,Math.max(44,name.length*fs*.56+10),fs+6,6,q.id===id?"#ffe8ae":"#f3f8e8","#81bdbf",1);text(c,name,x,y+44*sc,fs,"#2b657c")}
+ });
+}
