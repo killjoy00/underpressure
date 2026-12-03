@@ -1,4 +1,4 @@
-// Record a real playable match, using fixed test-only RNG for a reproducible 800m implosion.
+// Record a real playable match, using fixed test-only RNG for a reproducible 900m implosion after surviving 800m.
 // Eight scripted participants use the normal API and real 6.5-second decision windows.
 import { chromium } from "playwright";
 import { spawn, execFileSync } from "node:child_process";
@@ -6,7 +6,7 @@ import { mkdir, writeFile, stat } from "node:fs/promises";
 import assert from "node:assert/strict";
 const port=3221,url="http://localhost:"+port,dir="gameplay-preview";
 await mkdir(dir,{recursive:true});
-const server=spawn(process.execPath,["--input-type=module","-e",'Math.random=()=>.999;await import("./server.mjs")'],{env:{...process.env,PORT:String(port)},stdio:"inherit"});
+const server=spawn(process.execPath,["--input-type=module","-e",'let draws=0;Math.random=()=>++draws%7===0?.01:.999;await import("./server.mjs")'],{env:{...process.env,PORT:String(port)},stdio:"inherit"});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,timeout=15000){const end=Date.now()+timeout;while(Date.now()<end){try{const x=await fn();if(x)return x}catch{}await wait(100)}throw Error("Timed out")}
 async function api(path,data,session){const r=await fetch(url+path,{method:data===undefined?"GET":"POST",headers:{"Content-Type":"application/json",...(session?{Authorization:"Bearer "+session.key}:{})},...(data===undefined?{}:{body:JSON.stringify(data)})});const j=await r.json();if(!r.ok)throw Error(j.error||String(r.status));return j}
@@ -58,7 +58,7 @@ try{
    }
    if(Date.now()-heart>1200){heart=Date.now();await Promise.all(friends.map(q=>state(q)))}
   }else if(s.phase==="break"||s.phase==="finished"){
-   assert.ok(s.last.imploded);assert.equal(s.players.find(p=>p.id===host.id).earned,0);await page.waitForFunction(()=>document.querySelector("#ocean").classList.contains("boom"));await wait(2700);await page.screenshot({path:dir+"/implosion.png"});break
+   assert.ok(s.last.imploded);assert.equal(s.last.depth,800);assert.equal(s.players.find(p=>p.id===host.id).earned,0);await page.waitForFunction(()=>document.querySelector("#ocean").classList.contains("boom"));await wait(2700);await page.screenshot({path:dir+"/implosion.png"});break
   }
   await wait(100);
  }

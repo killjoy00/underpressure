@@ -1,5 +1,9 @@
 export const points=[1,3,6,10,15,21,28];
-export const hazards=[0,.05,.1,.25,.4,.6,1];
+// Preserve the existing reward ladder and early hazards. All deeper checkpoints
+// have the same 60% conditional risk: no forced implosion at any depth.
+export const hazards=[0,.05,.1,.25,.4,.6,.6];
+export const pointsAt=turn=>(turn+1)*(turn+2)/2;
+export const hazardAt=turn=>hazards[Math.min(turn,hazards.length-1)];
 export const animals=["otter","axolotl","cat","frog","penguin","rabbit","pufferfish","crab","seal","shark","turtle","octopus"];
 export const suits=["sunshine","mint","coral","lavender","sky","rose","lime","lemon","navy","peach","plum","ice"];
 export const accessories=["none","captain","beanie","bow","crown","snorkel","flower","headphones"];
@@ -45,17 +49,16 @@ export class Match{
  }
  begin(now){
   this.round++;this.turn=0;this.phase="dive";this.last=null;this.solo=null;this.soloOutcome=null;
-  this.failure=hazards.findIndex(h=>this.random()<h)+1||points.length;
   for(const p of this.players.values())if(p.status!=="spectator"){p.status=p.departed?"left":!p.connected&&!p.bot?"away":"aboard";p.earned=0;p.previousRank=p.rank;}
   this.open(now);
  }
  open(now){
   this.started=now;this.deadline=now+this.turnMs;this.choices.clear();
   for(const p of this.players.values())if(p.bot&&p.status==="aboard"){
-   const stay=[.96,.86,.72,.54,.35,.15,0][this.turn];
+   const stay=[.96,.86,.72,.54,.35,.15][this.turn]??.10;
    // Personalities affect only bot play, never scoring, failure distribution or human rules.
    const bias=({Cautious:-.14,Careful:-.09,Daredevil:.14,Reckless:.09,Sneaky:.04,Cheerleader:0,Steady:0})[p.personality]??0;
-   this.choices.set(p.id,{choice:this.random()<Math.max(0,Math.min(1,stay+(this.turn===6?0:bias)))?"stay":"escape",seq:0});
+   this.choices.set(p.id,{choice:this.random()<Math.max(0,Math.min(1,stay+bias))?"stay":"escape",seq:0});
   }
   // A bot's public bluff is deterministic from public turn/identity, independent of its private choice.
   const bots=[...this.players.values()].filter(p=>p.bot&&p.status!=="spectator");
@@ -80,12 +83,15 @@ export class Match{
   if(this.phase!=="dive"||now<this.deadline)return false;
   const escaped=[],lost=[];
   for(const p of this.players.values())if(p.status==="aboard"&&(this.choices.get(p.id)?.choice??"escape")==="escape"){
-   p.status="escaped";p.earned=points[this.turn];p.total+=p.earned;p.deepest=Math.max(p.deepest,(this.turn+1)*100);if(this.turn===0)p.early++;p.dives.push({round:this.round,depth:(this.turn+1)*100,points:p.earned,outcome:"escaped",solo:this.solo===p.id});
+   p.status="escaped";p.earned=pointsAt(this.turn);p.total+=p.earned;p.deepest=Math.max(p.deepest,(this.turn+1)*100);if(this.turn===0)p.early++;p.dives.push({round:this.round,depth:(this.turn+1)*100,points:p.earned,outcome:"escaped",solo:this.solo===p.id});
    if(this.solo===p.id){p.soloEscapes++;this.soloOutcome={id:p.id,escaped:true,points:p.earned,depth:(this.turn+1)*100};}
    escaped.push(p.id);
   }
   const aboard=[...this.players.values()].filter(p=>p.status==="aboard");
-  const failed=aboard.length>0&&this.turn+1===this.failure;
+  // One private shared roll per risky crossing, after resolving all escape choices.
+  // This is distribution-equivalent to sampling an unlimited failure depth in advance.
+  const risk=hazardAt(this.turn);
+  const failed=aboard.length>0&&risk>0&&this.random()<risk;
   if(failed)for(const p of aboard){p.status="lost";p.implosions++;p.dives.push({round:this.round,depth:(this.turn+2)*100,points:0,outcome:"lost",solo:this.solo===p.id});lost.push(p.id);if(this.solo===p.id)this.soloOutcome={id:p.id,escaped:false,points:0,depth:(this.turn+2)*100};}
   this.last={depth:(this.turn+1)*100,escaped,lost,imploded:failed,at:now};
   this.choices.clear();for(const r of standings(this.players.values()))this.players.get(r.id).rank=r.rank;
@@ -93,5 +99,5 @@ export class Match{
   else{this.turn++;if(aboard.length===1)this.solo=aboard[0].id;this.open(now);}
   return true;
  }
- snapshot(id,now){return {serverNow:now,capacity:this.capacity,publicRoom:this.publicRoom,queueDeadline:this.queueDeadline,host:this.host,phase:this.phase,match:this.match,matchStarted:this.matchStarted??0,round:this.round,rounds:this.rounds,turn:this.turn,depth:(this.turn+1)*100,points:points[this.turn],nextPoints:points[this.turn+1]??null,started:this.started,deadline:this.deadline,revision:this.revision,last:this.last,solo:this.solo,soloOutcome:this.soloOutcome,messages:this.messages.filter(m=>now-m.at<=12000),players:[...this.players.values()].map(p=>({...p,appearance:{...p.appearance},dives:p.dives.map(d=>({...d}))})),ownChoice:this.choices.get(id)??null}}
+ snapshot(id,now){return {serverNow:now,capacity:this.capacity,publicRoom:this.publicRoom,queueDeadline:this.queueDeadline,host:this.host,phase:this.phase,match:this.match,matchStarted:this.matchStarted??0,round:this.round,rounds:this.rounds,turn:this.turn,depth:(this.turn+1)*100,points:pointsAt(this.turn),nextPoints:pointsAt(this.turn+1),started:this.started,deadline:this.deadline,revision:this.revision,last:this.last,solo:this.solo,soloOutcome:this.soloOutcome,messages:this.messages.filter(m=>now-m.at<=12000),players:[...this.players.values()].map(p=>({...p,appearance:{...p.appearance},dives:p.dives.map(d=>({...d}))})),ownChoice:this.choices.get(id)??null}}
 }

@@ -33,7 +33,7 @@ Support private rooms with invite links or join codes and public matchmaking. Pu
 - Each dive starts at a safe shallow depth. The sub descends through progressively more dangerous zones.
 - Each active player secretly chooses **STAY ABOARD** or **ESCAPE** during each decision window and can change their selection until the deadline.
 - Escaping banks the current safe depth's reward. Staying risks everything earned in that dive for the opportunity to go deeper.
-- The submarine's implosion depth is independently randomized each dive, shared by all players aboard and hidden from players.
+- Every risky checkpoint has a single private, independent implosion roll shared by all players still aboard. No fixed final checkpoint or advance warning.
 - Players can bluff, make promises and pressure one another throughout the dive.
 - Highest cumulative points after six dives wins. Equal scores share a placing in the initial rules.
 
@@ -59,9 +59,13 @@ Points increase progressively. These are initial balance targets, not finalized 
 | 400 m | 10 | 25% |
 | 500 m | 15 | 40% |
 | 600 m | 21 | 60% |
-| 700 m | 28 | 100% |
+| 700 m | 28 | 60% |
+| 800 m | 36 | 60% |
+| 900 m | 45 | 60% |
+| 1,000 m | 55 | 60% |
+| Deeper | Add the next increment | 60% |
 
-In this starting prototype, 800 m is the absolute failure boundary, not a bankable checkpoint. Sample a hidden implosion checkpoint once per dive according to the conditional hazards. Do not change the failure point based on player count or decisions, and never send it to clients. Exact risk percentages need not be displayed in the initial player interface.
+Owner decision: remove the absolute failure boundary. Every 100 m checkpoint remains bankable, with points n(n+1)/2 at checkpoint n (depth = 100n m). From 600 m onward the next descent has a 60% conditional implosion risk. After escape choices resolve, use one private random roll for the remaining crew at each risky crossing, equivalent in distribution to an unbounded hidden failure depth. No checkpoint has a 100% failure chance. Risk never depends on the number of players or their choices; no future outcome is communicated to clients. Exact risk percentages need not be displayed.
 
 - **Escape:** Bank the points at the current safe checkpoint.
 - **Stay aboard:** Continue to the next checkpoint. If safe, the potential escape reward increases.
@@ -76,7 +80,7 @@ At the start of a decision window, D is the current safe checkpoint and the sub 
 1. At the deadline, lock every aboard player's latest valid choice.
 2. Resolve all ESCAPE choices simultaneously and bank points for D.
 3. If nobody remains aboard, end the dive.
-4. Otherwise, cross the next checkpoint. If it is the hidden implosion checkpoint, award zero for this dive to every player still aboard and end the dive.
+4. Otherwise, cross the next checkpoint. If the shared private roll triggers an implosion, award zero for this dive to every player still aboard and end the dive.
 5. If the checkpoint is safe, update the available reward and open the next decision window, even when only one player remains aboard.
 
 Example: At 500 m, two players remain. One escapes and banks 15 points. The other stays. If the submarine safely reaches 600 m, the last player can escape for 21 or risk another descent. If they stay and the sub implodes at 700 m, they get zero. Last aboard is a dramatic situation, not a separate scoring privilege.
@@ -105,7 +109,7 @@ The core interface is mobile-first: large STAY and ESCAPE buttons, depth and dea
 
 ## 8. Multiplayer implementation principles
 
-- Server-authoritative match state, hidden failure checkpoint, deadlines, decision validation, score ledger and round resolution.
+- Server-authoritative match state, private checkpoint implosion rolls, deadlines, decision validation, score ledger and round resolution.
 - One decision per player per checkpoint (latest accepted choice wins); include match/dive/turn identifiers to reject stale or duplicated input.
 - Publish shared state and batched outcomes rather than broadcasting each private decision. Never reveal choices before the deadline.
 - Clients interpolate visuals locally from authoritative phase timestamps; the game does not require a server physics update for every animation frame.
@@ -155,4 +159,8 @@ Show five depth-driven hull stages from shipshape to severe buckling: progressiv
 
 Use the approved reference's panoramic cyan ocean, warm ceiling lamps, rounded teal tiered cushions, expressive toy-like characters, and chunky green/coral decision buttons while keeping a simple wordmark and actual animal identities. Richer illustrated shading and distinct faces replace flat utilitarian shapes. The cabin remains the main view, with a live secondary exterior camera below the decision controls showing descent, resolved escape pods and collapse. Audio uses original short resonant mallet, plucked-string, bass, wood, bubble, creak and water samples with rounded attacks, low-pass filtering and light room ambience instead of robotic pings. Mute, low-motion, secret decisions and every existing score and hazard remain unchanged.
 
-Review of the captured storybook pass: relocate the depth/hull instrument above the cabin so no readout sits on a character nameplate, enrich bright-window reef silhouettes and large friendly sea life, and clarify the next safe reward on the stay button (no deeper reward at 700 m). Outside scenery is not crew and never affects the hidden hazard.
+Review of the captured storybook pass: relocate the depth/hull instrument above the cabin so no readout sits on a character nameplate, enrich bright-window reef silhouettes and large friendly sea life, and clarify the next safe reward on the stay button (always show the next bankable checkpoint reward). Outside scenery is not crew and never affects the hidden hazard.
+
+### Unbounded descent (owner decision)
+
+There is no forced 800 m implosion or other guaranteed terminal depth. Preserve the existing six-dive match, timing and shallow reward/risk schedule. Keep the 60% deep-water conditional risk indefinitely and continue the triangular reward ladder. No new escape bonus or other scoring changes are authorized by this decision.
