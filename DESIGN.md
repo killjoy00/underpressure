@@ -122,3 +122,7 @@ Do not add character abilities, inventories, complicated objectives or gameplay-
 Playtest the reward curve, hidden implosion distribution, decision duration, timeout behavior, match length and the tension of playing as the last remaining crew member. Compare small and large rooms using the same rules. Check whether most players have meaningful decisions and whether escaped players remain entertained.
 
 The goal is not to make the submarine simulation complicated. The goal is to make choosing whether to stay an unforgettable social moment.
+
+## Approved visual direction (December 2, 2026)
+
+Whimsical, clean matte-color submarine interior with large panoramic windows and tiered benches. Use a plain typographic wordmark, not glossy promotional lettering or steampunk brass. Animal divers have recognizable species silhouettes (otter, axolotl, cat, frog, penguin, rabbit, pufferfish and crab), consistent identity by player ID and simple reactions. Every active player, including an actual practice bot, has exactly one visible seated character. No capped display, generic extra figures, or '+N' placeholders in the cabin; adapt columns, rows and scale for up to 100. Escaped players leave the cabin and remain spectators. The roster identifies players individually. Keep existing decisions, deadlines, scoring and hidden failure rules unchanged.

@@ -23,7 +23,7 @@ try {
   await page.waitForFunction(()=>document.querySelector("#count").textContent.includes("8"));
   await page.locator("#start").click();
   await page.waitForFunction(()=>!document.querySelector("#stay").disabled&&document.querySelector("#round").textContent.includes("DIVE 1"));
-  await page.waitForFunction(()=>{const c=document.querySelector("#scene");return c.width>300&&c.height>100&&c.getContext("2d").getImageData(30,30,1,1).data[3]>0});
+  await page.waitForFunction(()=>{const c=document.querySelector("#scene");return c.width>300&&c.height>100&&c.dataset.renderedCrewCount==="8"&&c.getContext("2d").getImageData(30,30,1,1).data[3]>0});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,"No horizontal overflow");
   assert.equal(await page.evaluate(()=>document.querySelector("#escape").getBoundingClientRect().bottom<=innerHeight),true,"Escape button must be visible without scrolling");
   await page.screenshot({path:"visual-playtest/"+label+"-dive.png",fullPage:true});
@@ -49,6 +49,7 @@ try {
  await fixture.waitForFunction(()=>document.querySelector("#status").textContent==="IMPLOSION!");
  await fixture.screenshot({path:"visual-playtest/mobile-implosion.png",fullPage:true});
  await fixture.close();
+ for(const count of [12,32,100]){const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await page.addInitScript(()=>localStorage.setItem("up-session",JSON.stringify({code:"123456",key:"fixture",id:"p0"})));await page.route("**/api/rooms/123456/state",route=>{const now=Date.now();return route.fulfill({json:{serverNow:now,capacity:100,host:"p0",phase:"dive",match:1,round:1,rounds:6,turn:1,depth:200,points:3,nextPoints:6,started:now-1500,deadline:now+5000,revision:1,last:null,players:Array.from({length:count},(_,i)=>({id:"p"+i,name:"Diver "+i,total:0,earned:0,status:"aboard"})),ownChoice:null}})});await page.goto(url);await page.waitForFunction(n=>document.querySelector("#scene").dataset.renderedCrewCount===String(n),count);assert.equal(await page.locator("#crew .crew").count(),count);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.equal(await page.evaluate(()=>document.querySelector("#escape").getBoundingClientRect().bottom<=innerHeight),true);await page.screenshot({path:"visual-playtest/mobile-"+count+"-crew.png",fullPage:true});await page.close();}
  assert.deepEqual(errors,[],"Browser runtime errors");
  console.log("Mobile and desktop lobby, animated canvas, decision, banked score and responsive layout verified.");
 } finally {if(browser)await browser.close();server.kill();}
