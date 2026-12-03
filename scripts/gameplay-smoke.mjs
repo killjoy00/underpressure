@@ -38,7 +38,7 @@ try{
  // Reconnect the actual host while the sole survivor. The secret choice and chosen look remain valid.
  await host.reload();await host.locator("#soloBadge").waitFor({state:"visible",timeout:4000});
  await host.locator("#escape").click();await host.waitForFunction(()=>document.querySelector("#total").textContent==="4 points",{},{timeout:12000});
- assert.match(await host.locator("#diveScoreNote").textContent(),/Solo Launch/);console.log("PASS: real private room, identity, private choice, rescue pod party, spectator emote, solo spotlight, reload, solo escape bonus");
+ assert.match(await host.locator("#diveScoreNote").textContent(),/Solo Launch/);assert.equal(await host.locator("#receiptTitle").textContent(),"SOLO LAUNCH!");assert.equal(await host.locator("#diveScore").textContent(),"+4 pts");assert.match(await host.locator("#receiptBonuses").textContent(),/200 m/);assert.match(await host.locator("#checkpointNews").textContent(),/escaped at 200 m/);console.log("PASS: real private room, identity, private choice, rescue pod party, spectator emote, solo spotlight, reload, solo escape bonus");
  for(let round=2;round<=6;round++){
   await host.waitForFunction(r=>document.querySelector("#round").textContent==="DIVE "+r+"/6"&&!document.querySelector("#escape").disabled,round,{timeout:16000});
   await host.locator("#escape").click();await host.waitForFunction(n=>document.querySelector("#total").textContent===n+" points",round+3,{timeout:12000});

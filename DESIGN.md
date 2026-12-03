@@ -174,3 +174,6 @@ Remove all recurring wave, air and splash beds. Use bundled CC0 recordings of re
 
 ### Quiet acoustic mix
 Owner feedback: remove audio clutter. Use a sparse monophonic fingerstyle guitar melody with rests and no accompaniment; no ambient or emote audio. One mutually exclusive outcome cue; stop/duck music before effects, use only one quiet last-second warning when undecided, occasional single creak on depth-stage transitions, no survivor or dive-start stingers. Final results take precedence over simultaneous outcome cues. Keep real acoustic assets and gameplay unchanged.
+
+### Cash-out presentation
+Keep all rules and quiet acoustic audio unchanged. A personal score ticket beside the decision area shows actual banked depth, earned base and bonus points, and an explicit zero outcome preserving earlier scores. Display resolved escape names/count and lost count without any pre-lock information; label the amount at risk on Stay. Respect reduced motion.
