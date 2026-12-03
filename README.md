@@ -31,3 +31,5 @@ Choose from twelve animals, twelve suits, eight headgear options and four escape
 Deep dives have no fixed terminal checkpoint: 700 m banks 28, 800 m banks 36, 900 m banks 45, and the ladder continues. The next-descent risk remains 60% from 600 m onward; everyone still aboard shares the same private roll. Escape before resolution to bank points, including when last aboard.
 
 Every dive now privately samples hull fragility (65–135% of baseline risk). Solo Launch awards +1 for a sole deliberate escape; Close Call awards +2 for a deliberate escape on the same checkpoint as an implosion. Bonuses stack and timeout escapes receive base points only. Rescued divers gather in an animated pod party with reactions and a lighter soundtrack.
+
+Audio revision: six actual CC0 acoustic instrument recordings (locally bundled MP3s) and four short original foley WAVs; no recurring air/surf/splash textures. See public/sounds/CREDITS.md. The storybook cabin has warmer trim, padded seat details and more luminous layered ocean art. The underlying game is unchanged.

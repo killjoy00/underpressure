@@ -30,7 +30,7 @@ function line(c,x,y,x2,y2,color,w=2.5){path(c,null,color,w,p=>{p.moveTo(x,y);p.l
 function text(c,t,x,y,size,color="#f4f9f1",weight=800){c.font=weight+" "+size+"px system-ui,sans-serif";c.textAlign="center";c.fillStyle=color;c.fillText(t,x,y)}
 function gradient(c,x,y,x2,y2,stops){const g=c.createLinearGradient(x,y,x2,y2);for(const [k,v] of stops)g.addColorStop(k,v);return g}
 function tint(hex,amount){const rgb=parseInt(hex.slice(1),16),target=amount>0?255:0,k=Math.abs(amount);return '#'+[16,8,0].map(n=>Math.round(((rgb>>n)&255)*(1-k)+target*k).toString(16).padStart(2,'0')).join('')}
-function plush(c,x,y,rx,ry,color,detail=true){if(!detail)return color;const g=c.createRadialGradient(x-rx*.36,y-ry*.45,1,x,y,Math.max(rx,ry)*1.24);g.addColorStop(0,tint(color,.35));g.addColorStop(.57,color);g.addColorStop(1,tint(color,-.23));return g}
+function plush(c,x,y,rx,ry,color,detail=true){if(!detail)return color;const g=c.createRadialGradient(x-rx*.38,y-ry*.49,1,x,y,Math.max(rx,ry)*1.25);g.addColorStop(0,tint(color,.46));g.addColorStop(.38,tint(color,.12));g.addColorStop(.73,color);g.addColorStop(1,tint(color,-.18));return g}
 function poly(c,pts,fill,stroke,w=2.5){path(c,fill,stroke,w,p=>{p.moveTo(...pts[0]);for(const pt of pts.slice(1))p.lineTo(...pt);p.closePath()})}
 function accessory(c,style,suit,kind,t){
  const top=kind==="rabbit"?-45:kind==="shark"?-43:-44;
@@ -53,7 +53,9 @@ function animal(c,seat,t,stress,own,emotion="",focus=false){
  if(kind==="octopus"){for(let i=0;i<8;i++){const x=-28+i*8;path(c,null,INK,9,p=>{p.moveTo(x*.7,6);p.quadraticCurveTo(x+Math.sin(t*4+i)*5,21,x,29)});path(c,null,fur,6,p=>{p.moveTo(x*.7,6);p.quadraticCurveTo(x+Math.sin(t*4+i)*5,21,x,29)})}}
  // Small life vest, rounded flippers and feet. The species silhouette stays above the seat.
  const detail=scale>=.75;
- rr(c,-22,-4,44,32,12,plush(c,0,9,24,19,suit,detail),"#395d6c",2);rr(c,-18,-1,9,25,4,tint(suit,-.24));rr(c,9,-1,9,25,4,tint(suit,-.24));rr(c,-16,1,6,6,2,"#f1d5a0");rr(c,10,1,6,6,2,"#f1d5a0");rr(c,-8,6,16,14,5,"#fff0ce","#5b7c7b",1.2);oval(c,0,12,5,4,"#69b9c8");line(c,-4,12,4,12,"#fff0ce",1.4);
+ // Soft contact shadow and rounded, stuffed diving vest instead of hard uniform panels.
+ if(detail)oval(c,0,26,29,6,"#22587536");
+ rr(c,-22,-4,44,32,13,plush(c,0,9,24,19,suit,detail),tint(suit,-.34),1.7);if(detail){path(c,null,"#fff9db95",1.5,p=>{p.moveTo(-17,1);p.quadraticCurveTo(-20,12,-16,21)});path(c,null,tint(suit,-.17),1.2,p=>{p.moveTo(17,3);p.quadraticCurveTo(20,15,16,23)})}rr(c,-18,-1,9,25,4,tint(suit,-.24));rr(c,9,-1,9,25,4,tint(suit,-.24));rr(c,-16,1,6,6,2,"#f1d5a0");rr(c,10,1,6,6,2,"#f1d5a0");rr(c,-8,6,16,14,5,"#fff0ce","#5b7c7b",1.2);oval(c,0,12,5,4,"#69b9c8");line(c,-4,12,4,12,"#fff0ce",1.4);
  if(kind!=="octopus"){oval(c,-15,25,10,5,kind==="seal"||kind==="turtle"?fur:"#37596a",INK,2);oval(c,15,25,10,5,kind==="seal"||kind==="turtle"?fur:"#37596a",INK,2)}
  for(const side of [-1,1]){c.save();c.translate(side*21,3);let arm=happy?-.95+Math.sin(t*8)*.22:panic?.55+Math.sin(t*12)*.1:0;if(emotion==="wave")arm=side===1?-2.25+Math.sin(t*14)*.38:0;if(emotion==="salute")arm=side===1?-2.45:0;if(emotion==="facepalm")arm=side===1?-2.8:0;if(emotion==="flex")arm=-1.65;if(emotion==="yawn")arm=side===1?-2.65:0;c.rotate(side*arm);oval(c,side*2,6,7,11,fur,INK,2.4);c.restore()}
  // Head appendages establish readable silhouettes, even in a 100-player overview.
@@ -67,8 +69,8 @@ function animal(c,seat,t,stress,own,emotion="",focus=false){
  if(kind==="seal"){for(const side of [-1,1])oval(c,side*25,8,8,14,fur,INK,2.4)}
  if(kind==="pufferfish"){for(let i=0;i<9;i++){const a=Math.PI+i*TAU/18;poly(c,[[Math.cos(a-.10)*24,-25+Math.sin(a-.10)*24],[Math.cos(a)*34,-25+Math.sin(a)*34],[Math.cos(a+.10)*24,-25+Math.sin(a+.10)*24]],"#f0ce7d",INK,1.8)}}
  if(kind==="crab"){for(const side of [-1,1]){line(c,side*17,-20,side*21,-44,INK,7);line(c,side*17,-20,side*21,-44,fur,4);oval(c,side*21,-45,8,9,fur,INK,2);oval(c,side*21,-46,4,4,"#fdf4db",INK,1.4);oval(c,side*21,-46,1.8,2.5,INK);oval(c,side*30,1,10,9,fur,INK);poly(c,[[side*30,-8],[side*37,-15],[side*40,-3]],fur,INK)}}
- const puff=kind==="pufferfish"&&panic?2.5+Math.sin(t*6)*1.2:0;oval(c,0,-24,29+puff,25+puff,plush(c,0,-24,29+puff,25+puff,fur,detail),tint(fur,-.4),2.1);
- if(detail){path(c,null,"#fff7e866",2,p=>{p.moveTo(-20,-37);p.quadraticCurveTo(-14,-45,0,-46)});}
+ const puff=kind==="pufferfish"&&panic?2.5+Math.sin(t*6)*1.2:0;oval(c,0,-24,30+puff,26+puff,plush(c,0,-24,30+puff,26+puff,fur,detail),tint(fur,-.32),1.7);
+ if(detail){path(c,null,"#fff7e88f",2.2,p=>{p.moveTo(-21,-37);p.quadraticCurveTo(-16,-46,-3,-47)});for(const side of [-1,1])oval(c,side*20,-17,5.7,3.7,"#eea2a252");}
  if(kind==="penguin"){oval(c,-10,-23,15,17,"#fff1cf");oval(c,10,-23,15,17,"#fff1cf")}
  if(["otter","cat","rabbit","seal","shark","turtle"].includes(kind)){oval(c,0,-14,kind==="shark"?22:16,kind==="shark"?13:10,cream)}
  if(kind==="turtle"){for(const side of [-1,1]){oval(c,side*18,-35,5,4,"#527f70");oval(c,side*22,-28,3,3,"#527f70")}}
@@ -111,9 +113,11 @@ function whale(c,x,y,s,t,dark=false){c.save();c.translate(x,y);c.scale(s,s);cons
 function reef(c,t,depth,round){const drift=wrap(210-depth*.39,185)+22;for(let i=0;i<9;i++){const x=i*117-30,y=drift+55+i%3*10;const palette=["#ee9cb9","#f4be83","#8bcebb","#9eaddd"];const col=palette[(i+round)%palette.length];c.save();c.translate(x,y);for(let k=0;k<5;k++){const dir=(k-2)*13;path(c,null,tint(col,-.13),9,p=>{p.moveTo(0,28);p.quadraticCurveTo(dir*.6,-8,dir,-28-(k%2)*13)});path(c,null,col,5,p=>{p.moveTo(0,28);p.quadraticCurveTo(dir*.6,-8,dir,-28-(k%2)*13)});oval(c,dir,-28-(k%2)*13,4,5,col)}oval(c,3,29,32,9,"#206a9055");c.restore()}}
 
 export const expeditions=["Kelp Carnival","Coral Crossing","The Sunken Snack Bar","Jellyfish Parade","Midnight Canyon","Deep Trouble"];
+function ribbonRay(c,x,y,scale,t){c.save();c.translate(x,y);c.scale(scale,scale);c.rotate(Math.sin(t*.6)*.06);path(c,"#80c5c8bb",null,0,p=>{p.moveTo(-64,1);p.quadraticCurveTo(-39,-37+Math.sin(t*2)*6,0,-15);p.quadraticCurveTo(39,-37-Math.sin(t*2)*6,64,1);p.quadraticCurveTo(28,9,0,27);p.quadraticCurveTo(-28,9,-64,1);p.closePath()});path(c,null,"#86ced0aa",2.5,p=>{p.moveTo(0,22);p.bezierCurveTo(-6,36,19,43,9,57)});oval(c,-9,-6,2,2,"#346c86");oval(c,9,-6,2,2,"#346c86");c.restore()}
 function ocean(c,depth,t,round=1){
  const z=depth>=600?3:depth>=400?2:depth>=200?1:0,colors=[["#71e2ef","#179dc9","#08769e"],["#65c5e3","#268bbf","#27649c"],["#587fb6","#32599c","#253e77"],["#465f94","#293d73","#202a53"]][z];
  c.fillStyle=gradient(c,0,0,0,600,[[0,colors[0]],[.7,colors[1]],[1,colors[2]]]);c.fillRect(0,0,1000,600);
+ if(z<2){const light=c.createRadialGradient(360,8,10,360,8,430);light.addColorStop(0,"#f9ffda9a");light.addColorStop(.48,"#b3fae72b");light.addColorStop(1,"#ffffff00");c.fillStyle=light;c.fillRect(0,0,1000,290);for(let i=0;i<6;i++){const y=12+i*9;path(c,null,"#f5ffe52b",2.4,p=>{p.moveTo(-30,y);for(let x=0;x<=1040;x+=80)p.quadraticCurveTo(x-40,y+Math.sin(t*.6+x*.009+i)*9,x,y+Math.cos(x*.008+i)*5)})}ribbonRay(c,wrap(680+t*8+round*73,1250)-120,97+Math.sin(t*.5)*7,.75,t)}
  for(let i=0;i<7;i++){let x=i*185-160;poly(c,[[x,0],[x+32,0],[x+250,425],[x+150,425]],z<2?"#e5fff225":"#b7d9ff0f")}
  // Distant reef silhouettes and slow schools give a layered, continuously moving ocean.
  for(let i=0;i<13;i++){const x=wrap(i*88-t*2.5,1140)-65,y=180+i%4*18;oval(c,x,y+42,45+i%3*12,34,"#125d901e");for(let j=0;j<3;j++)path(c,null,"#126f9b45",5,p=>{p.moveTo(x+j*8,y+30);p.quadraticCurveTo(x-14+j*19,y-5,x-24+j*24,y-28)})}
@@ -134,15 +138,17 @@ function ocean(c,depth,t,round=1){
  if(round===6){const x=wrap(t*16+round*55,1350)-160,y=drift+75;c.save();c.translate(x,y);oval(c,0,0,110,42,z>1?"#344f79":"#639eae");poly(c,[[-95,0],[-149,-44],[-134,0],[-149,38]],z>1?"#344f79":"#639eae");oval(c,65,-9,7,7,"#d7e8df");oval(c,67,-9,3,3,INK);path(c,null,"#b3d8d7",3,p=>p.arc(74,7,12,0,Math.PI));c.restore()}
 }
 function cabin(c,t,depth,stress,lobby,round){
- const rim="#27748b",gold="#ffe8a9";
- c.fillStyle=gradient(c,0,0,0,600,[[0,"#e8c69f"],[.36,"#f8e4c1"],[.45,"#7dced0"],[1,"#236e88"]]);c.fillRect(0,0,1000,600);
+ const rim="#327f91",gold="#ffebbc";
+ c.fillStyle=gradient(c,0,0,0,600,[[0,"#deb890"],[.13,"#fff0d4"],[.40,"#f4d7ac"],[.47,"#a3dcd5"],[1,"#3b8298"]]);c.fillRect(0,0,1000,600);
+ // Curved warm plaster-and-painted-wood framing, broad light and soft reflected ocean color.
+ path(c,gradient(c,0,0,0,54,[[0,"#84b8b3"],[1,"#d6e2c9"]]),null,0,p=>{p.moveTo(0,0);p.lineTo(1000,0);p.lineTo(1000,56);p.quadraticCurveTo(500,-11,0,56);p.closePath()});
  // Panoramic observation lounge: rounded teal window casings, warm inner trim and luminous ocean.
  const windows=[[22,284],[318,364],[694,284]];
- for(const [x,w] of windows){rr(c,x-5,22,w+10,228,51,"#356f86");rr(c,x,19,w,225,45,gradient(c,x,19,x,244,[[0,"#c8f2e5"],[.38,"#75cbd0"],[1,"#2c91aa"]]),"#397d8e",2.5)}
+ for(const [x,w] of windows){rr(c,x-6,26,w+12,231,52,"#397f8d55");rr(c,x-4,19,w+8,229,49,gradient(c,x,19,x,248,[[0,"#fbefd4"],[.25,"#c5decb"],[1,"#6da7b1"]]),"#5d9c9e",2.4);rr(c,x+3,23,w-6,222,44,gradient(c,x,23,x,245,[[0,"#a6e4d9"],[.48,"#5bb7c6"],[1,"#3587a1"]]),"#4897a7",2.8)}
  c.save();c.beginPath();for(const [x,w] of windows)c.roundRect(x+11,30,w-22,203,35);c.clip();ocean(c,depth,t,round);c.restore();
- for(const [x,w] of windows){rr(c,x+9,28,w-18,207,37,null,"#286a86",5);path(c,null,"#e1fbf799",4,p=>{p.moveTo(x+27,62);p.quadraticCurveTo(x+30,42,x+65,40);p.lineTo(x+w*.44,40)});path(c,null,"#9ce7e899",3,p=>{p.moveTo(x+w-44,225);p.quadraticCurveTo(x+w-22,222,x+w-19,190)})}
+ for(const [x,w] of windows){rr(c,x+9,28,w-18,207,37,null,"#397f98",4);rr(c,x+3,22,w-6,219,43,null,"#f6edd16b",2.5);path(c,null,"#e1fbf799",4,p=>{p.moveTo(x+27,62);p.quadraticCurveTo(x+30,42,x+65,40);p.lineTo(x+w*.44,40)});path(c,null,"#9ce7e899",3,p=>{p.moveTo(x+w-44,225);p.quadraticCurveTo(x+w-22,222,x+w-19,190)})}
  // Curved roof, warm reading lamps and small brass-free fittings.
- rr(c,-22,-23,1044,53,20,gradient(c,0,-10,0,30,[[0,"#225b73"],[1,"#56afbe"]]),"#246a83",3);
+ rr(c,-22,-23,1044,53,20,gradient(c,0,-10,0,30,[[0,"#418fa2"],[1,"#81c7c9"]]),"#428f9f",2.5);
  for(const x of [150,500,850]){const glow=c.createRadialGradient(x,20,4,x,20,72);glow.addColorStop(0,"#fff5c677");glow.addColorStop(1,"#fff5c600");c.fillStyle=glow;c.fillRect(x-74,0,148,96);rr(c,x-44,5,88,17,9,"#e5ba82","#6d99a0",2);rr(c,x-35,8,70,10,5,gold);line(c,x-24,10,x+24,10,"#fffbe9",2.4)}
  rr(c,8,241,984,326,30,gradient(c,0,241,0,567,[[0,"#65bbc5"],[.25,"#409eaf"],[1,"#26758f"]]),rim,3);
  rr(c,24,254,952,298,25,gradient(c,0,254,0,552,[[0,"#b4e2d6"],[.48,"#8acbd0"],[1,"#509caf"]]),"#4e9eae",2);
@@ -151,7 +157,9 @@ function cabin(c,t,depth,stress,lobby,round){
  oval(c,500,247,32,14,"#fff0ce","#34788c",2);line(c,500,251,500+Math.cos(Math.PI*(1-stress))*22,251-Math.sin(Math.PI*stress)*10,"#d86e72",3);
  // Floor and toy-like dashboard. Decorations stay in the corners, away from the roster.
  rr(c,-20,523,1040,88,24,gradient(c,0,523,0,610,[[0,"#91d8d9"],[.18,"#4cabbc"],[1,"#225d7a"]]),rim,3);
- rr(c,-6,528,1012,12,6,"#b9eee4");rr(c,98,549,804,14,7,"#286c86");
+ rr(c,-6,528,1012,12,6,"#d3eee0");rr(c,98,547,804,20,10,"#337d92");for(let i=0;i<8;i++){const x=124+i*107;line(c,x,563,x+29,563,"#8bc7ce",2)}
+ // Little cabin decals and knotted loops: non-interactive, never additional crew.
+ for(const side of [-1,1]){const x=500+side*458;oval(c,x,270,12,12,"#e8bf8d","#74a8a9",1.3);oval(c,x,270,7,7,"#b0d8d2");for(let j=0;j<5;j++){const a=j*TAU/5;oval(c,x+Math.cos(a)*5,270+Math.sin(a)*5,1.6,1.6,"#6ca7af")}}
  for(const x of [74,926]){rr(c,x-23,546,46,20,9,"#e7bc83","#447b89",2);rr(c,x-17,550,34,12,6,gold)}
  for(const side of [-1,1]){const x=500+side*458;c.save();c.translate(x,520);for(let i=0;i<5;i++){const lean=side*(i-2)*9;path(c,null,"#386f72",4,p=>{p.moveTo(0,-5);p.quadraticCurveTo(lean*1.1,-35,lean,-48-i%2*14)});c.save();c.translate(lean,-42-i%2*13);c.rotate((i-2)*.35);oval(c,0,-10,8,15,i%2?"#80c29c":"#aad49d");c.restore()}rr(c,-15,-17,30,28,7,"#edb889","#8b9c83",2);rr(c,-18,-20,36,8,4,"#f2d2a7");c.restore()}
  if(stress>.38){c.fillStyle="rgba(247,149,117,"+((stress-.38)*.12)+")";c.fillRect(0,0,1000,600);for(const x of [80,920])oval(c,x,14,15,10,stress>.75?"#f58887":"#f5bc79",rim,2)}
@@ -226,9 +234,11 @@ export class DiveScene{
    const y=row[0].y,scale=row[0].scale;
    // Exactly one animal per occupant, with adaptive tiered seating (12 = 3 rows of 4).
    const cushionTop=y-49*scale,cushionH=74*scale;
-   rr(c,65,cushionTop,870,cushionH,Math.min(27,16*scale),gradient(c,0,cushionTop,0,cushionTop+cushionH,[[0,"#64bfd0"],[.25,"#319eb6"],[1,"#23778f"]]),"#448fa4",2.2);
-   rr(c,72,cushionTop+3,856,Math.max(3,7*scale),Math.max(2,4*scale),"#a7e3e2");
-   for(const seat of row){if(seats.length<=32){rr(c,seat.x-37*scale,y-48*scale,74*scale,68*scale,12*scale,"#246b8b55","#9fd7d333",1.3)}}
+   rr(c,60,cushionTop+9,880,cushionH,Math.min(28,17*scale),"#2b657f45");
+   rr(c,65,cushionTop,870,cushionH,Math.min(27,16*scale),gradient(c,0,cushionTop,0,cushionTop+cushionH,[[0,"#a5e3dd"],[.15,"#66c4cc"],[.52,"#479fb8"],[1,"#347b9b"]]),"#4b91a3",2.2);
+   rr(c,72,cushionTop+4,856,Math.max(3,7*scale),Math.max(2,4*scale),"#d1f0e8b5");
+   if(seats.length<=32){for(const seat of row){const x=seat.x,w=86*scale;rr(c,x-w/2,y-51*scale,w,71*scale,15*scale,gradient(c,0,y-51*scale,0,y+20*scale,[[0,"#95d9d4"],[.44,"#69bec8"],[1,"#3e91aa"]]),"#488da1",1.45);rr(c,x-w/2+4*scale,y-47*scale,w-8*scale,6*scale,3*scale,"#d9f2e798");if(scale>=.9){for(const side of [-1,1]){const dx=x+side*34*scale;path(c,null,"#d1eeea80",1.15,p=>{p.moveTo(dx,y-37*scale);p.quadraticCurveTo(dx+side*1.5,y-11*scale,dx,y+7*scale)})}}}}
+   rr(c,70,y+18*scale,860,Math.max(5,10*scale),Math.max(3,5*scale),"#357c98");
    for(const seat of row){const em=this.emotions.get(seat.player.id),emotion=em&&em.until>now?em.code:now-this.escapeAt<700&&stress>.45?"panic":"";animal(c,seat,t,stress,seat.player.id===this.me,emotion,seat.player.id===this.focus);if(seats.length<=12){const name=seat.player.id===this.me?"YOU":String(seat.player.name||"Crew").slice(0,15);const font=seats.length<=4?Math.min(24,12.5*seat.scale):15;const labelY=Math.min(520,seat.y+31*seat.scale);const labelW=Math.min(175,Math.max(48,name.length*font*.55+15));rr(c,seat.x-labelW/2,labelY-font-2,labelW,font+7,6,seat.player.id===this.me?"#ffe7a7":"#ebf6e7","#4b91a2",1.5);text(c,name,seat.x,labelY,font,"#285367",800)}}
    if(seats.length>12){for(const seat of row)if(seat.player.id===this.me||seat.player.id===this.focus){text(c,seat.player.id===this.me?"YOU":String(seat.player.name).slice(0,12),seat.x,seat.y+28*seat.scale,Math.max(10,13*seat.scale),"#204c60")}}
   }

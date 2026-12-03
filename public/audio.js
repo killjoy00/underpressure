@@ -1,75 +1,73 @@
-// Original sample-based, acoustic-inspired underwater score. No square waves, hard pings or alarms.
-// Short hand-built resonant samples use rounded attacks, natural decays and filtered air/water texture.
-const midi=n=>440*2**((n-69)/12);
-function bank(ctx){
- const rate=ctx.sampleRate,rand=(()=>{let s=3917;return()=>((s=Math.imul(s,1664525)+1013904223|0)>>>0)/4294967296*2-1})();
- function sample(seconds,fn){const b=ctx.createBuffer(1,Math.ceil(rate*seconds),rate),d=b.getChannelData(0);let low=0,slow=0;for(let i=0;i<d.length;i++){const t=i/rate,n=rand();low=low*.94+n*.06;slow=slow*.992+low*.008;const fade=Math.min(1,t/.009,(seconds-t)/.045);d[i]=Math.max(-.95,Math.min(.95,fn(t,low,slow,n)*fade))}return b}
- const mode=(f,t,decay,amp)=>amp*Math.sin(2*Math.PI*f*t)*Math.exp(-t/decay);
- return {
-  mallet:sample(.85,(t,l)=>mode(261.626,t,.27,.63)+mode(261.626*3.996,t,.038,.11)+mode(261.626*9.03,t,.012,.025)+l*Math.exp(-t/.017)*.10),
-  pluck:sample(.88,(t,l)=>mode(261.626,t,.29,.48)+mode(522.7,t,.12,.19)+mode(784.9,t,.06,.085)+mode(1048.1,t,.032,.035)+l*Math.exp(-t/.02)*.10),
-  bass:sample(1.03,(t,l)=>mode(130.813,t,.36,.57)+mode(261.4,t,.22,.14)+mode(392.9,t,.09,.055)+l*Math.exp(-t/.025)*.045),
-  wood:sample(.27,(t,l)=>mode(285,t,.055,.29)+mode(462,t,.036,.16)+mode(711,t,.015,.08)+l*Math.exp(-t/.027)*.22),
-  bubble:sample(.31,(t,l)=>{const phase=2*Math.PI*(185*t+145*t*t+28*(1-Math.exp(-t*12)));return Math.sin(phase)*Math.sin(Math.PI*Math.min(1,t/.31))*.48*Math.exp(-t*6)+l*.16*Math.exp(-t*11)}),
-  creak:sample(.7,(t,l,sl)=>{const env=Math.sin(Math.PI*t/.7)**1.6;return (Math.sin(2*Math.PI*(85*t+6*Math.sin(t*8)))*.13+l*.48+sl*.2)*env}),
-  splash:sample(.74,(t,l,sl)=>{const e=(1-Math.exp(-t*48))*Math.exp(-t*4.7);return (l*.66+sl*.75+Math.sin(t*28)*l*.23)*e}),
-  thump:sample(.85,(t,l,sl)=>Math.sin(2*Math.PI*(47*t+2.6*(1-Math.exp(-t*13))))*.58*Math.exp(-t*6)+l*.28*Math.exp(-t*9)+sl*.25*Math.exp(-t*4)),
-  air:sample(1.15,(t,l,sl)=>{const e=Math.sin(Math.PI*t/1.15)**1.7;return (l*.38+sl*.45)*e})
- };
-}
+// Actual recorded CC0 nylon guitar and upright piano. Four short original foley clips.
+// No continuous noise, waves, air loops, periodic splash effects, synth pings or alarm oscillators.
+const bank={ "guitar-low":[48,"mp3"],"guitar-mid":[60,"mp3"],"guitar-high":[67,"mp3"],"piano-low":[48,"mp3"],"piano-mid":[60,"mp3"],"piano-high":[72,"mp3"],wood:[0,"wav"],bubble:[0,"wav"],creak:[0,"wav"],thump:[0,"wav"]};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const scores={
+ explore:{beat:.39,melody:[60,64,67,0,69,67,64,0,62,65,69,0,67,65,62,0,60,64,67,0,71,69,67,0,65,64,62,0,64,67,60,0],chords:[[48,55,64],[50,57,65],[48,55,64],[43,50,62]]},
+ few:{beat:.32,melody:[57,60,64,0,65,64,60,0,55,59,62,0,64,62,59,0,57,60,64,0,67,65,64,0,62,60,57,0,59,62,55,0],chords:[[45,52,60],[43,50,59],[45,52,60],[43,50,62]]},
+ solo:{beat:.29,melody:[57,0,60,64,0,60,55,0,59,62,0,59,53,0,57,60,0,57,55,0,59,62,0,59,57,0,60,64,0,62,57,0],chords:[[45,52,60],[43,50,59],[41,48,57],[43,50,59]]},
+ party:{beat:.43,melody:[60,64,67,0,72,69,67,0,65,69,72,0,67,65,64,0,60,64,67,0,74,72,69,0,67,64,62,0,64,67,60,0],chords:[[48,55,64],[53,60,69],[48,55,64],[43,50,62]]}
+};
 export class DiveAudio{
- constructor(){this.muted=localStorage.getItem("up-muted")==="1";this.haptics=localStorage.getItem("up-haptics")!=="0";this.reset()}
- reset(){this.step=0;this.noteAt=0;this.key="";this.few="";this.damage=-1;this.dive="";this.nextBubble=0;this.lastClock="";this.message=0;this.nextCreak=0;this.nextAir=0}
+ constructor(){this.muted=localStorage.getItem("up-muted")==="1";this.haptics=localStorage.getItem("up-haptics")!=="0";this.samples={};this.voices=new Set();this.reset()}
+ reset(){this.step=0;this.noteAt=0;this.dive="";this.lastEvent="";this.phase="";this.few="";this.damage=-1;this.lastClock=-1;this.message=0;this.mode="";this.nextBubble=0;this.nextCreak=0;this.stopVoices()}
+ stopVoices(){for(const v of this.voices||[])try{v.stop()}catch{}this.voices?.clear()}
  unlock(){if(this.muted)return;try{const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return;if(!this.ctx){
-  this.ctx=new A();this.samples=bank(this.ctx);this.bus=this.ctx.createGain();this.bus.gain.value=.52;
-  const filter=this.ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=2850;filter.Q.value=.45;this.bus.connect(filter);
-  const compressor=this.ctx.createDynamicsCompressor();compressor.threshold.value=-19;compressor.ratio.value=3;compressor.attack.value=.018;compressor.release.value=.21;filter.connect(compressor);
-  const conv=this.ctx.createConvolver(),wet=this.ctx.createGain(),rate=this.ctx.sampleRate,imp=this.ctx.createBuffer(2,Math.round(rate*.72),rate);
-  for(let ch=0;ch<2;ch++){const d=imp.getChannelData(ch);let lo=0;for(let i=0;i<d.length;i++){lo=.76*lo+.24*(Math.random()*2-1);d[i]=lo*(1-i/d.length)**3*.24}}
-  conv.buffer=imp;wet.gain.value=.12;filter.connect(conv);conv.connect(wet);wet.connect(compressor);compressor.connect(this.ctx.destination);
+  this.ctx=new A();this.bus=this.ctx.createGain();this.bus.gain.value=.68;
+  this.music=this.ctx.createGain();this.music.gain.value=.56;this.fx=this.ctx.createGain();this.fx.gain.value=.63;this.music.connect(this.bus);this.fx.connect(this.bus);
+  const filter=this.ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=2400;filter.Q.value=.5;this.bus.connect(filter);
+  const compressor=this.ctx.createDynamicsCompressor();compressor.threshold.value=-17;compressor.ratio.value=2.4;compressor.attack.value=.035;compressor.release.value=.25;filter.connect(compressor);compressor.connect(this.ctx.destination);
+  this.loading=Promise.all(Object.entries(bank).map(async([key,[root,ext]])=>{try{const r=await fetch(new URL("./sounds/"+key+"."+ext,import.meta.url));if(!r.ok)throw Error(r.status);const data=await this.ctx.decodeAudioData(await r.arrayBuffer());let peak=.02;for(let ch=0;ch<data.numberOfChannels;ch++){const d=data.getChannelData(ch);for(let i=0;i<Math.min(d.length,data.sampleRate*1.5);i++)peak=Math.max(peak,Math.abs(d[i]))}this.samples[key]={data,root,normal:Math.min(6,.72/peak)}}catch(e){console.warn("Sound asset unavailable:",key,String(e))}})).then(()=>{this.loaded=Object.keys(this.samples).length;document.documentElement.dataset.audioSamples=String(this.loaded)})
  }if(this.ctx.state==="suspended")this.ctx.resume().catch(()=>{})}catch{}}
  ready(){return !this.muted&&this.ctx?.state==="running"}
- mute(){this.muted=!this.muted;localStorage.setItem("up-muted",this.muted?"1":"0");if(this.bus)this.bus.gain.setTargetAtTime(this.muted?0:.52,this.ctx.currentTime,.025);if(!this.muted)this.unlock()}
+ mute(){this.muted=!this.muted;localStorage.setItem("up-muted",this.muted?"1":"0");if(this.bus)this.bus.gain.setTargetAtTime(this.muted?0:.68,this.ctx.currentTime,.035);if(this.muted)this.stopVoices();else this.unlock()}
  vibration(){this.haptics=!this.haptics;localStorage.setItem("up-haptics",this.haptics?"1":"0")}
  buzz(p){if(this.haptics&&!document.hidden)try{navigator.vibrate?.(p)}catch{}}
- play(name,pitch=1,volume=.1,delay=0){if(!this.ready()||!this.samples[name])return;const at=this.ctx.currentTime+delay,source=this.ctx.createBufferSource(),g=this.ctx.createGain();source.buffer=this.samples[name];source.playbackRate.value=pitch;g.gain.value=volume;source.connect(g);g.connect(this.bus);source.start(at);source.onended=()=>{source.disconnect();g.disconnect()}}
- note(midiNote,volume=.15,delay=0,kind="mallet"){this.play(kind,midi(midiNote)/(kind==="bass"?130.813:261.626),volume,delay)}
- phrase(notes,beat=.14,volume=.15,kind="mallet"){notes.forEach((n,i)=>{if(n)this.note(n,volume*(i===0?1:.86),i*beat,kind)})}
- bubble(pitch=1,delay=0,v=.14){this.play("bubble",pitch,v,delay)}
- creak(stage){this.play("creak",.85+stage*.07,.15+stage*.018);this.play("wood",.67,.10,.13);if(stage>=2){this.bubble(.83,.20,.11);this.play("splash",1.2,.09,.23)}if(stage>=3)this.play("wood",.86,.09,.39)}
- cue(k){switch(k){
- case "boom":this.play("thump",.87,.47);this.play("splash",.82,.28,.06);[.63,.91,1.13,.75].forEach((x,i)=>this.bubble(x,.13+i*.09,.15));this.note(45,.19,.34,"bass");this.buzz([75,55,100]);break;
- case "escape":this.play("splash",1.4,.11);this.bubble(1.08,0,.21);this.bubble(1.46,.10,.15);this.phrase([67,72,76],.085,.17);this.buzz(25);break;
- case "bonus":this.phrase([72,76,79],.13,.16,"mallet");this.bubble(1.15,.35,.10);break;
- case "few":this.phrase([64,67,69,72],.15,.20,"pluck");this.note(48,.13,0,"bass");break;
- case "duel":this.phrase([60,63,67],.18,.17,"mallet");this.play("wood",.83,.12,.32);break;
- case "solo":this.phrase([67,65,64,60],.21,.18,"pluck");this.bubble(.9,.7,.13);this.buzz([20,35,45]);break;
- case "win":this.phrase([60,64,67,72,76,79],.14,.22,"mallet");this.note(48,.20,0,"bass");this.note(55,.15,.45,"bass");this.buzz([30,50,30]);break;
- case "escapeChoice":this.bubble(1.25,0,.15);break;
- case "stayChoice":case "choice":this.play("wood",.96,.15);this.note(57,.11,.035,"pluck");break;
- case "react":this.bubble(1.32,0,.10);break;
- case "dive":this.phrase([55,60,64,67],.135,.17,"pluck");this.note(48,.14,.02,"bass");this.bubble(.75,.45,.11);break;
- }}
- update(s,id){const dive=s.match+":"+s.round;if(dive!==this.dive){this.dive=dive;this.step=0;this.few="";this.damage=-1;this.lastClock=""}
- const k=dive+":"+s.turn+":"+s.phase;if(k!==this.key){this.key=k;if(s.last?.imploded&&s.phase!=="dive")this.cue("boom");else if(s.last?.escaped?.length)this.cue("escape");else if(s.phase==="dive"&&s.turn===0)this.cue("dive");if(s.phase==="finished")this.cue("win");if(s.last?.bonuses?.some(b=>b.id===id))this.cue("bonus")}
- const n=s.players.filter(p=>p.status==="aboard").length,few=s.phase==="dive"&&n>0&&n<=4?dive+":"+n:"";if(few&&few!==this.few)this.cue(n===1?"solo":n===2?"duel":"few");this.few=few;
- const m=s.messages?.at(-1);if(m&&m.id!==this.message){this.message=m.id;if(["wave","dance","heart","laugh","cheer"].includes(m.code))this.bubble(1.5,0,.08)}
+ play(key,pitch=1,volume=.15,delay=0,length=.9){
+  const q=this.samples[key];if(!this.ready()||!q||this.voices.size>48)return;
+  const at=this.ctx.currentTime+Math.max(0,delay),source=this.ctx.createBufferSource(),gain=this.ctx.createGain(),instrument=q.root>0;
+  source.buffer=q.data;source.playbackRate.value=clamp(pitch,.55,1.85);const dur=Math.min(q.data.duration/source.playbackRate.value,instrument?length:2),release=Math.min(.23,dur*.36),amp=q.normal*volume;
+  gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(amp,at+Math.min(.016,dur*.12));gain.gain.setValueAtTime(amp*.88,at+Math.max(.018,dur-release));gain.gain.exponentialRampToValueAtTime(.0001,at+dur);
+  source.connect(gain);gain.connect(instrument?this.music:this.fx);this.voices.add(source);source.start(at);source.stop(at+dur+.015);source.onended=()=>{this.voices.delete(source);source.disconnect();gain.disconnect()}
  }
- tick(s,remain,id){if(!this.ready()||s.phase!=="dive"||document.hidden)return;const now=performance.now(),live=s.depth+Math.max(0,Math.min(1,1-remain/(s.deadline-s.started||6500)))*100,stress=Math.max(0,Math.min(1,(live-100)/600)),level=live>=650?4:live>=500?3:live>=350?2:live>=200?1:0;
- if(level!==this.damage){this.damage=level;if(level)this.creak(level)}
- if(now>this.nextCreak&&level>=2){this.nextCreak=now+4100-stress*1600;this.play("creak",.83+stress*.2,.09+stress*.07);this.play("splash",1.2,.055,.13)}
- if(now>this.nextBubble){this.nextBubble=now+2300-stress*1200+Math.random()*600;this.bubble(.7+Math.random()*.44,0,.08)}
- if(now>this.nextAir){this.nextAir=now+1700;this.play("air",.85,.10)}
- const n=s.players.filter(p=>p.status==="aboard").length,solo=n===1,few=n>0&&n<=4;
- const rescued=s.players.some(p=>p.id===id&&p.status==="escaped");if(rescued){if(now-this.noteAt>490){this.noteAt=now;const tune=[60,64,67,72,69,67,64,67];this.note(tune[this.step++%tune.length],.13,0,"mallet");if(this.step%4===0)this.note(48,.11,0,"bass")}return;}
- const clock=remain<1600?Math.ceil(remain/550):-1;if(clock>=0&&clock!==this.lastClock){this.lastClock=clock;this.play("wood",clock===1?1.25:1.04,.16)}else if(clock<0)this.lastClock="";
- const interval=(solo?340:few?385:470)-stress*45;if(now-this.noteAt<interval)return;this.noteAt=now;
- // A gentle 6/8-like lilt. Short bass notes and soft wood replace regular electronic clicks.
- const lines=[[60,64,67,0,69,67,64,0,62,65,69,0,67,65,62,0,60,64,67,0,72,71,67,0],[57,60,64,0,65,64,60,0,55,59,62,0,64,62,59,0,57,60,64,0,67,65,64,0],[57,0,60,64,0,60,55,0,59,62,0,59,53,0,57,60,0,57,55,0,59,62,0,59]];
- const line=solo?lines[2]:few||stress>.65?lines[1]:lines[0],i=this.step++%line.length;
- if(line[i])this.note(line[i],(i%6===0?.19:.13)+(few?.025:0),0,i%3===1?"pluck":"mallet");
- if(i%6===0){const roots=solo?[45,43,41,43]:few?[45,43,45,43]:[48,50,48,43];this.note(roots[Math.floor(i/6)%4],.18,0,"bass");this.play("wood",.8,.05)}
- if(i%6===3)this.play("wood",.94,.055);
- if(i%6===4&&!solo)this.note((line[i]||64)-12,.06,.05,"pluck");
+ note(n,vol=.22,delay=0,kind="guitar",length=.8){const names=Object.keys(bank).filter(k=>k.startsWith(kind+"-")),key=names.reduce((best,k)=>Math.abs(bank[k][0]-n)<Math.abs(bank[best][0]-n)?k:best,names[0]);this.play(key,2**((n-bank[key][0])/12),vol,delay,length)}
+ phrase(notes,beat=.15,vol=.25,kind="piano"){notes.forEach((n,i)=>this.note(n,vol*(i===0?1:.84),i*beat,kind,.74))}
+ bubble(pitch=1,delay=0,v=.18){this.play("bubble",pitch,v,delay)}
+ creak(stage){this.play("creak",.80+stage*.055,.12+stage*.023);if(stage>=2)this.play("wood",.78,.09,.14);if(stage>=3)this.bubble(.77,.23,.11)}
+ cue(k){switch(k){
+ case "boom":this.play("thump",.94,.48);this.bubble(.66,.19,.20);this.note(45,.25,.09,"piano",.78);this.note(53,.18,.37,"guitar",.48);this.buzz([75,55,100]);break;
+ case "escape":this.bubble(1.09,0,.28);this.phrase([64,67,72],.105,.28,"piano");this.buzz(25);break;
+ case "bonus":this.phrase([72,76,79],.14,.28,"guitar");break;
+ case "few":this.phrase([64,67,69],.16,.23,"guitar");break;
+ case "duel":this.phrase([60,63,67],.18,.23,"piano");break;
+ case "solo":this.phrase([67,65,64,60],.20,.25,"guitar");this.buzz([20,35,45]);break;
+ case "win":this.phrase([60,64,67,72,76,79],.14,.34,"piano");this.note(48,.29,0,"guitar",1.3);this.note(55,.23,.44,"guitar",1.05);this.buzz([30,50,30]);break;
+ case "escapeChoice":this.bubble(1.07,0,.19);break;
+ case "stayChoice":case "choice":this.play("wood",.94,.18);this.note(57,.20,.04,"guitar",.4);break;
+ case "react":this.bubble(1.19,0,.12);break;
+ case "dive":this.phrase([55,60,64,67],.15,.24,"guitar");this.note(48,.21,0,"piano",1.05);break;
+ }}
+ update(s,id){const dive=s.match+":"+s.round;if(dive!==this.dive){this.dive=dive;this.step=0;this.few="";this.damage=-1;this.lastClock=-1;this.lastEvent="";this.mode="";this.nextCreak=performance.now()+5000}
+ const event=s.last?[dive,s.last.depth,s.last.at,s.last.imploded].join(":"):"";if(event&&event!==this.lastEvent){if(s.last.imploded)this.cue("boom");else if(s.last.escaped?.length)this.cue("escape");if(s.last.bonuses?.some(b=>b.id===id))this.cue("bonus");this.lastEvent=event}
+ if(s.phase!==this.phase||s.phase==="dive"&&s.turn===0&&this.mode===""){if(s.phase==="dive"&&s.turn===0&&this.phase!=="dive")this.cue("dive");if(s.phase==="finished"&&this.phase!=="finished")this.cue("win");this.phase=s.phase}
+ const n=s.players.filter(p=>p.status==="aboard").length,party=s.players.some(p=>p.id===id&&p.status==="escaped"),few=s.phase==="dive"&&!party&&n>0&&n<=4?dive+":"+n:"";if(few&&few!==this.few)this.cue(n===1?"solo":n===2?"duel":"few");this.few=few;
+ const m=s.messages?.at(-1);if(m&&m.id!==this.message){this.message=m.id;if(m.player!==id&&["wave","dance","heart","laugh","cheer"].includes(m.code))this.bubble(1.12,0,.09)}
+ }
+ tick(s,remain,id){if(!this.ready()||s.phase!=="dive"||document.hidden)return;const now=performance.now(),live=s.depth+clamp(1-remain/(s.deadline-s.started||6500),0,1)*100,level=live>=650?4:live>=500?3:live>=350?2:live>=200?1:0,n=s.players.filter(p=>p.status==="aboard").length,party=s.players.some(p=>p.id===id&&p.status==="escaped");
+ const mode=party?"party":n===1?"solo":n<=4||level>=3?"few":"explore",score=scores[mode];
+ if(mode!==this.mode){this.mode=mode;this.step=0;this.noteAt=now+75}
+ if(!party){
+  // Depth transitions only. No periodic wind, waves, splashes, or noise textures.
+  if(level!==this.damage){this.damage=level;if(level)this.creak(level)}
+  const clock=remain<1450?Math.ceil(remain/520):-1;if(clock>=0&&clock!==this.lastClock){this.lastClock=clock;this.play("wood",clock===1?1.08:.95,.17)}else if(clock<0)this.lastClock=-1
+ }
+ if(now<this.noteAt)return;
+ const i=this.step++%score.melody.length,bar=Math.floor(i/8),beat=i%8,chord=score.chords[bar];this.noteAt=now+score.beat*1000*(beat%2===0?1.08:.92);
+ // Warm little chamber-music arrangement, gently swung: plucked guitar bass, piano melody,
+ // an occasional offbeat guitar chord; never a ticking electronic ostinato.
+ if(score.melody[i])this.note(score.melody[i],beat===0?.32:beat===4?.27:.23,0,beat===2||beat===6?"guitar":"piano",beat===4?.96:.67);
+ if(beat===0)this.note(chord[0],.30,0,"guitar",1.36);
+ if(beat===3||beat===6){this.note(chord[1],.18,.025,"guitar",.78);this.note(chord[2],.12,.073,"guitar",.70)}
+ if(beat===4)this.note(chord[0]+7,.20,0,"guitar",.85);
  }
 }

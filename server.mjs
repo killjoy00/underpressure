@@ -25,6 +25,8 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost"),path=url.pathname,method=req.method;
   if(path.startsWith("/api/")&&req.headers.origin){res.setHeader("Vary","Origin");if(nativeOrigins.has(req.headers.origin)){res.setHeader("Access-Control-Allow-Origin",req.headers.origin);res.setHeader("Access-Control-Allow-Methods","GET,POST,OPTIONS");res.setHeader("Access-Control-Allow-Headers","Authorization,Content-Type");res.setHeader("Access-Control-Max-Age","600");if(method==="OPTIONS"){res.writeHead(204);return res.end()}}else if(method==="OPTIONS")return send(res,403,{error:"Origin not allowed"});}
   if(method==="GET"&&path==="/match.mjs"){res.writeHead(200,{"Content-Type":"text/javascript","X-Content-Type-Options":"nosniff"});return res.end(await readFile(new URL("./src/match.mjs",import.meta.url)))}
+  // Exact file allowlist for the locally bundled acoustic bank (also copied into native builds).
+  if(method==="GET"&&/^\/sounds\/(?:guitar-(?:low|mid|high)\.mp3|piano-(?:low|mid|high)\.mp3|(?:wood|bubble|creak|thump)\.wav)$/.test(path)){const file=path.slice(1);res.writeHead(200,{"Content-Type":file.endsWith(".mp3")?"audio/mpeg":"audio/wav","X-Content-Type-Options":"nosniff","Cache-Control":"public,max-age=86400"});return res.end(await readFile(new URL("./public/"+file,import.meta.url)))}
   if(method==="GET"&&staticFiles[path]){const [file,type]=staticFiles[path];res.writeHead(200,{"Content-Type":type,"X-Content-Type-Options":"nosniff"});return res.end(await readFile(new URL("./public/"+file,import.meta.url)))}
   if(method==="GET"&&path==="/health")return send(res,200,{ok:true,rooms:rooms.size});
   if(method==="POST"&&["/api/rooms","/api/queue"].includes(path)){
