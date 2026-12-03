@@ -142,3 +142,7 @@ Keep a per-dive result ledger, including escape depth, earned points, implosion 
 ### Expanded wardrobe and ready room
 
 Twelve selectable animals (including seal, shark, turtle and octopus), twelve suit colors, eight accessory choices and four distinct escape pod designs. All 4,608 combinations are cosmetic and freely selectable. Provide an actual visual locker, live preview, randomize button, and persistence of the chosen look. Keep the match layout exactly one character per actual occupant. Escape capsules inherit the resolved diver's identity and selected pod. The main ready room emphasizes public game, private party and solo practice; do not add scoring advantages or mandatory progression gates.
+
+### Expressive emotes and victory collection
+
+Keep bluff messages separate from eight expressive emotes (wave, dance, salute, facepalm, heart, cry, flex and yawn). These public, rate-limited cosmetics must never signal the authoritative private decision automatically. Add six victory animations, including free Confetti Splash, Bubble Burst (one match), Captain's Salute (first place/tie), Abyssal Glow (600m escape), Last Aboard (solo escape), and Coral Carnival (ten matches). Practice counts. Preview locked animations; equip only earned ones. Browser/mobile collections are personal device-local and cannot establish online entitlement. No effects on balance, scoring, timers or matchmaking.

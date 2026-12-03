@@ -39,8 +39,8 @@ function accessory(c,style,suit,kind,t){
 }
 function animal(c,seat,t,stress,own,emotion="",focus=false){
  const {player:p,x,y,scale}=seat,kind=crewSpecies(p.id,p.appearance?.animal),suit=crewColor(p.id,p.appearance?.suit),blink=wrap(t+x*.037,4.6)<.1;
- const fur={otter:"#b98864",axolotl:"#f4b4c4",cat:"#f4c58c",frog:"#93c989",penguin:"#526d87",rabbit:"#ead9d1",pufferfish:"#f0ce7d",crab:"#ed8b81",seal:"#9aafb7",shark:"#85a9c6",turtle:"#7db399",octopus:"#ce9dcc"}[kind],cream="#fff1cf",panic=stress>.67||emotion==="panic",happy=["cheer","laugh","respect"].includes(emotion),defiant=["stay","trust","chicken"].includes(emotion),pulse=happy?Math.abs(Math.sin(t*8+x*.02))*4:0;
- c.save();c.translate(x,y+(Math.sin(t*(panic?7:2.1)+x*.043)*(panic?2.4:1.6))-pulse);c.rotate(defiant?Math.sin(t*2.8+x*.02)*.04:panic?Math.sin(t*13)*.025:0);c.scale(scale,scale);
+ const fur={otter:"#b98864",axolotl:"#f4b4c4",cat:"#f4c58c",frog:"#93c989",penguin:"#526d87",rabbit:"#ead9d1",pufferfish:"#f0ce7d",crab:"#ed8b81",seal:"#9aafb7",shark:"#85a9c6",turtle:"#7db399",octopus:"#ce9dcc"}[kind],cream="#fff1cf",panic=stress>.67||emotion==="panic",happy=["cheer","laugh","respect","heart","dance","wave"].includes(emotion),defiant=["stay","trust","chicken","salute","flex"].includes(emotion),pulse=happy?Math.abs(Math.sin(t*(emotion==="dance"?11:8)+x*.02))*(emotion==="dance"?8:4):0;
+ c.save();c.translate(x,y+(Math.sin(t*(panic?7:2.1)+x*.043)*(panic?2.4:1.6))-pulse);c.rotate(emotion==="dance"?Math.sin(t*9)*.19:emotion==="facepalm"?-.13:emotion==="yawn"?.08:defiant?Math.sin(t*2.8+x*.02)*.04:panic?Math.sin(t*13)*.025:0);c.scale(scale,scale);
  if(focus){oval(c,0,-9,42,48,"#fbe5a755","#f6d37b",2.6)}
  if(own){rr(c,-38,-63,76,92,14,"#fef1ad55","#ffe6a0",2.8)}
  oval(c,0,23,28,5,"#153a4d33");
@@ -49,7 +49,7 @@ function animal(c,seat,t,stress,own,emotion="",focus=false){
  // Small life vest, rounded flippers and feet. The species silhouette stays above the seat.
  rr(c,-20,-3,40,29,9,suit,INK,2.6);rr(c,-7,5,14,16,4,"#f7f0d4",INK,1.7);line(c,0,9,0,17,"#4a7d80",2);
  if(kind!=="octopus"){oval(c,-15,25,10,5,kind==="seal"||kind==="turtle"?fur:"#37596a",INK,2);oval(c,15,25,10,5,kind==="seal"||kind==="turtle"?fur:"#37596a",INK,2)}
- for(const side of [-1,1]){c.save();c.translate(side*21,3);c.rotate(side*(happy?-.95+Math.sin(t*8)*.22:panic?.55+Math.sin(t*12)*.1:0));oval(c,side*2,6,7,11,fur,INK,2.4);c.restore()}
+ for(const side of [-1,1]){c.save();c.translate(side*21,3);let arm=happy?-.95+Math.sin(t*8)*.22:panic?.55+Math.sin(t*12)*.1:0;if(emotion==="wave")arm=side===1?-2.25+Math.sin(t*14)*.38:0;if(emotion==="salute")arm=side===1?-2.45:0;if(emotion==="facepalm")arm=side===1?-2.8:0;if(emotion==="flex")arm=-1.65;if(emotion==="yawn")arm=side===1?-2.65:0;c.rotate(side*arm);oval(c,side*2,6,7,11,fur,INK,2.4);c.restore()}
  // Head appendages establish readable silhouettes, even in a 100-player overview.
  if(kind==="rabbit"){for(const side of [-1,1]){c.save();c.translate(side*12,-43);c.rotate(side*(.12+Math.sin(t*2.1+x*.021)*.09+(panic?.18:0)));oval(c,0,-9,8,19,fur,INK,2.4);oval(c,0,-11,3.5,13,"#e6a2ac");c.restore()}}
  if(kind==="cat"){poly(c,[[-25,-33],[-20,-58],[-6,-39]],fur,INK);poly(c,[[25,-33],[20,-58],[6,-39]],fur,INK);poly(c,[[-20,-38],[-19,-50],[-12,-40]],"#dc9d9a");poly(c,[[20,-38],[19,-50],[12,-40]],"#dc9d9a")}
@@ -70,7 +70,7 @@ function animal(c,seat,t,stress,own,emotion="",focus=false){
  if(kind==="frog")oval(c,0,-13,17,8,"#dbe7a6");
  if(kind!=="crab")for(const side of [-1,1]){
   const ex=side*10,ey=kind==="frog"?-36:-29;
-  if(happy){path(c,null,INK,2.5,p=>p.arc(ex,ey+2,4,Math.PI,TAU))}else{oval(c,ex,ey,3.3,blink?.8:panic?4.7:3.8,INK);if(!blink)oval(c,ex-1,ey-1,1,1,"#fff")}
+  if(emotion==="cry"||emotion==="yawn"||emotion==="facepalm"){line(c,ex-4,ey,ex+4,ey,INK,2.6);if(emotion==="cry")oval(c,ex+side*3,ey+8,2,4,"#a9e4f1",INK,1)}else if(happy){path(c,null,INK,2.5,p=>p.arc(ex,ey+2,4,Math.PI,TAU))}else{oval(c,ex,ey,3.3,blink?.8:panic?4.7:3.8,INK);if(!blink)oval(c,ex-1,ey-1,1,1,"#fff")}
   if(panic)line(c,ex-4,ey-9,ex+3,ey-11,INK,1.7)
  }
  if(kind==="penguin")poly(c,[[-7,-16],[0,-9],[7,-16],[0,-19]],"#edaa61",INK,1.5);
@@ -78,12 +78,15 @@ function animal(c,seat,t,stress,own,emotion="",focus=false){
  else if(kind==="shark"){path(c,"#4e6277",INK,1.7,p=>{p.moveTo(-11,-16);p.quadraticCurveTo(0,0,11,-16);p.closePath()});for(const x of [-6,0,6])poly(c,[[x-2,-16],[x+2,-16],[x,-11]],"#fff5df")}
  else if(panic)oval(c,0,-15,4,5,INK);
  else path(c,null,INK,2,p=>p.arc(0,-17,6,.1,Math.PI-.1));
- if(happy){path(c,"#8e4e56",INK,1.8,p=>{p.moveTo(-6,-12);p.quadraticCurveTo(0,3,6,-12);p.closePath()})}
+ if(emotion==="yawn")oval(c,0,-12,6,7,INK);else if(happy){path(c,"#8e4e56",INK,1.8,p=>{p.moveTo(-6,-12);p.quadraticCurveTo(0,3,6,-12);p.closePath()})}
  if(!panic){oval(c,-18,-19,4,2.4,"#f0a2a0aa");oval(c,18,-19,4,2.4,"#f0a2a0aa")}
  else {poly(c,[[28,-33],[25,-24],[31,-22],[34,-29]],"#a7e8ef",INK,1)}
  // Goggles perched on the forehead, not a face-obscuring blob.
  if(kind!=="frog"&&kind!=="crab"&&!["captain","beanie","crown","headphones"].includes(p.appearance?.accessory)){line(c,-19,-39,19,-39,"#3a6570",3);for(const side of [-1,1])oval(c,side*8,-43,7,5,"#83c5d7",INK,1.6)}
  accessory(c,p.appearance?.accessory||"none",suit,kind,t);
+ if(emotion==="heart"){for(const i of [-1,1]){const x=i*37,y=-28-Math.sin(t*3+i)*5;path(c,"#ed8fa5",INK,1.3,p=>{p.moveTo(x,y+7);p.bezierCurveTo(x-19,y-6,x-5,y-15,x,y-6);p.bezierCurveTo(x+5,y-15,x+19,y-6,x,y+7);p.closePath()})}}
+ if(emotion==="flex"){for(const i of [-1,1]){const x=i*35,y=-10;line(c,x-5,y-6,x+5,y+6,"#e7b361",2.5);line(c,x+5,y-6,x-5,y+6,"#e7b361",2.5)}}
+ if(emotion==="yawn")text(c,"z z",34,-35,12,"#648d99");
  c.restore();
 }
 function fish(c,x,y,s,color){c.save();c.translate(x,y);c.scale(s,s);oval(c,0,0,24,12,color);poly(c,[[-18,0],[-37,-13],[-37,13]],color);oval(c,12,-3,2.5,2.5,INK);c.restore()}
@@ -159,7 +162,7 @@ export class DiveScene{
    if(seats.length>12){for(const seat of row)if(seat.player.id===this.me||seat.player.id===this.focus){text(c,seat.player.id===this.me?"YOU":String(seat.player.name).slice(0,12),seat.x,seat.y+28*seat.scale,Math.max(10,13*seat.scale),"#204c60")}}
   }
   if(!seats.length&&!failed)text(c,"Everyone made it out!",500,380,25,"#377389");
-  const words={stay:"I am staying!",escape:"Everybody out!",trust:"Trust me.",chicken:"Chicken!",cheer:"You got this!",panic:"Oh no!",laugh:"Ha ha!",respect:"Respect!"};
+  const words={stay:"I am staying!",escape:"Everybody out!",trust:"Trust me.",chicken:"Chicken!",cheer:"You got this!",panic:"Oh no!",laugh:"Ha ha!",respect:"Respect!",wave:"Wave!",dance:"Dance!",salute:"Salute!",facepalm:"Facepalm!",heart:"Heart!",cry:"Cry!",flex:"Flex!",yawn:"Yawn!"};
   if(s.phase==="dive"&&seats.length<=12){const newest=(s.messages||[]).slice(-1)[0],seat=newest&&seats.find(v=>v.player.id===newest.player);if(seat&&words[newest.code]){const txt=words[newest.code],x=clamp(seat.x,110,890),y=Math.max(92,seat.y-66*seat.scale);rr(c,x-104,y-32,208,34,10,"#fff9e6","#477b88",2);text(c,txt,x,y-10,18,"#32566a",800)}}
   // Launches are derived from resolved escape IDs only and occur beyond the cabin window.
   c.save();c.beginPath();for(const [x,w] of [[31,268],[325,350],[701,268]])c.roundRect(x,31,w,200,35);c.clip();
@@ -174,3 +177,20 @@ export class DiveScene{
 }
 
 export function drawPortrait(canvas,p){const c=canvas.getContext("2d");if(!c)return;c.setTransform(canvas.width/100,0,0,canvas.height/100,0,0);c.clearRect(0,0,100,100);rr(c,2,2,96,96,24,"#d9efe4");animal(c,{player:p,x:50,y:69,scale:.79},1,0,false)}
+
+export function drawVictory(canvas,p,style="confetti",time=0,reduced=false){
+ const c=canvas.getContext("2d");if(!c)return;const t=reduced?0:time;
+ c.setTransform(canvas.width/320,0,0,canvas.height/160,0,0);c.clearRect(0,0,320,160);
+ const themes={confetti:["#e1efdf","#9acbb8"],bubble:["#d6f0ef","#74bbcf"],salute:["#f9e8b9","#d6b477"],glow:["#546f96","#2e486f"],spotlight:["#f7e5ad","#80aab0"],carnival:["#f5dbd7","#bb9fcd"]};
+ const palette=themes[style]||themes.confetti;
+ rr(c,0,0,320,160,14,gradient(c,0,0,0,160,[[0,palette[0]],[1,palette[1]]]));
+ if(style==="spotlight"||style==="glow"){const g=c.createRadialGradient(160,62,5,160,75,138);g.addColorStop(0,style==="spotlight"?"#fff4bcdd":"#b9fff0aa");g.addColorStop(1,"#ffffff00");c.fillStyle=g;c.fillRect(0,0,320,160)}
+ const count=style==="salute"?8:24;for(let i=0;i<count;i++){const a=i*2.399+t*.48,r=34+i%7*13,x=160+Math.cos(a)*r,y=wrap(i*43+(style==="bubble"?-1:1)*t*(25+i%5*9),148);
+  if(style==="bubble"){oval(c,x,y,3+i%4,3+i%4,null,"#f4fff5bb",1.7)}
+  else if(style==="glow"||style==="spotlight"||style==="salute"){const z=2+i%3;line(c,x-z,y,x+z,y,"#fff0b5",1.8);line(c,x,y-z,x,y+z,"#fff0b5",1.8)}
+  else {c.save();c.translate(x,y);c.rotate(a);rr(c,-3,-5,6,10,1,["#e8a669","#8dc9b5","#eb96a2","#a99bd0"][i%4]);c.restore()}
+ }
+ oval(c,160,137,63,13,"#315a6333");rr(c,107,131,106,15,7,style==="glow"?"#b9e2df":"#f7e9ba",INK,1.6);
+ const pose=style==="salute"?"salute":style==="carnival"?"dance":style==="spotlight"?"flex":style==="bubble"?"wave":"cheer";
+ animal(c,{player:p,x:160,y:111,scale:1.15},t,0,false,pose);
+}

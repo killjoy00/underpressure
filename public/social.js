@@ -1,4 +1,4 @@
-import {animals,suits,accessories,podStyles,reactions} from "./match.mjs";
+import {animals,suits,accessories,podStyles,reactions,emotes} from "./match.mjs";
 import {drawPortrait,drawPodPortrait,crewColor} from "./scene.js";
 const $=id=>document.getElementById(id),cap=x=>x?x[0].toUpperCase()+x.slice(1):"";
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
@@ -30,7 +30,7 @@ export function installSocial({audio,send,identity,online}){
  const settings=()=>{$("sound").textContent=audio.muted?"Sound off":"Sound on";$("haptics").textContent=audio.haptics?"Vibration on":"Vibration off"};
  $("sound").onclick=()=>{audio.mute();settings()};$("haptics").onclick=()=>{audio.vibration();settings()};settings();
  $("help").onclick=()=>$("howTo").showModal();$("closeHelp").onclick=()=>{localStorage.setItem("up-tutorial","1");$("howTo").close()};if(!localStorage.getItem("up-tutorial"))$("help").classList.add("new-tip");
- for(const [code,label] of Object.entries(reactions)){const b=el("button","reaction-button",label);b.type="button";b.onclick=async()=>{const buttons=$("reactions").querySelectorAll("button");buttons.forEach(x=>x.disabled=true);try{await send(code);audio.cue("react")}finally{setTimeout(()=>buttons.forEach(x=>x.disabled=false),1600)}};$("reactions").append(b)}
+ for(const [code,label] of Object.entries(reactions)){const isEmote=Object.hasOwn(emotes,code),b=el("button","reaction-button"+(isEmote?" emote-button":""),label);b.type="button";b.dataset.code=code;b.onclick=async()=>{const buttons=document.querySelectorAll("#reactions button,#emotes button");buttons.forEach(x=>x.disabled=true);try{await send(code);audio.cue("react")}finally{setTimeout(()=>buttons.forEach(x=>x.disabled=false),1600)}};$(isEmote?"emotes":"reactions").append(b)}
 }
 let rosterKey="",resultKey="",feedKey="",identityKey="";
 export function resetSocial(){rosterKey=resultKey=feedKey=identityKey=""}
