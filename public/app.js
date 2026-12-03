@@ -8,7 +8,7 @@ import {installVictory,renderVictory,resetVictory,frameVictory} from "./victory.
 const audio=new DiveAudio();document.addEventListener("pointerdown",()=>audio.unlock());
 const $=id=>document.getElementById(id);
 let localPractice=null;const onlineAvailable=!nativeBuild||!!onlineEndpoint;
-const scene=new DiveScene($("scene"));const lobbyScene=new DiveScene($("lobbyScene"));const preview={phase:"lobby",match:0,round:0,depth:100,players:[{id:"preview-1",name:"Fin",status:"ready"},{id:"preview-2",name:"Pip",status:"ready"},{id:"preview-3",name:"Miso",status:"ready"},{id:"preview-4",name:"Pebble",status:"ready"}]};let renderedEvent="",crewRevision="",receiptKey="",newsKey="";
+const scene=new DiveScene($("scene"));const lobbyScene=new DiveScene($("lobbyScene"));const preview={phase:"lobby",match:0,round:0,depth:100,players:[{id:"preview-1",name:"Fin",status:"ready"},{id:"preview-2",name:"Pip",status:"ready"},{id:"preview-3",name:"Miso",status:"ready"},{id:"preview-4",name:"Pebble",status:"ready"}]};let renderedEvent="",crewRevision="",receiptKey="",newsKey="",loungeKey="",loungeFlash="",loungeFlashUntil=0;
 let session=null,state=null,offset=0,polling=false,seq=0,turnKey="",pending=null,epoch=0;
 try{session=JSON.parse(localStorage.getItem("up-session")||"null");if(session?.local||!onlineAvailable)session=null}catch{}
 $("onlineNote").hidden=onlineAvailable;$("create").disabled=!onlineAvailable;$("join").disabled=!onlineAvailable;$("code").disabled=!onlineAvailable;
@@ -22,14 +22,19 @@ async function api(path,data,auth=session){
  const j=await r.json();if(!r.ok)throw Error(j.error||"Request failed");return j;
 }
 const roomPath=action=>"/api/rooms/"+session.code+"/"+action;
-function enter(s){epoch++;session=s;state=null;scene.reset();audio.reset();resetSocial();resetDiveDeck();resetVictory();renderedEvent="";crewRevision="";receiptKey="";newsKey="";seq=0;turnKey="";pending=null;if(s.local)localStorage.removeItem("up-session");else localStorage.setItem("up-session",JSON.stringify(s));$("copy").hidden=!!s.local;$("lobby").hidden=true;$("game").hidden=false;window.scrollTo(0,0);err(null);poll()}
+function enter(s){epoch++;session=s;state=null;scene.reset();audio.reset();resetSocial();resetDiveDeck();resetVictory();renderedEvent="";crewRevision="";receiptKey="";newsKey="";loungeKey="";loungeFlashUntil=0;seq=0;turnKey="";pending=null;if(s.local)localStorage.removeItem("up-session");else localStorage.setItem("up-session",JSON.stringify(s));$("copy").hidden=!!s.local;$("lobby").hidden=true;$("game").hidden=false;window.scrollTo(0,0);err(null);poll()}
 async function create(bots){try{enter(await api("/api/rooms",{name:$("name").value,identity:profile(),capacity:Number($("capacity").value),bots},null))}catch(e){err(e)}}
 function practiceOffline(){localPractice=new LocalPractice({name:$("name").value,capacity:Number($("capacity").value),identity:profile(),bots:Math.min(Number($("botCount").value),Number($("capacity").value)-1)});enter(localPractice.session())}
 $("quick").onclick=async()=>{try{enter(await api("/api/queue",{name:$("name").value,identity:profile(),capacity:Number($("capacity").value)},null))}catch(e){err(e)}};
 $("create").onclick=()=>create(0);$("practice").onclick=()=>nativeBuild?practiceOffline():create(Math.min(Number($("botCount").value),Number($("capacity").value)-1));$("offline").onclick=practiceOffline;
 $("join").onclick=async()=>{try{enter(await api("/api/rooms/"+$("code").value+"/join",{name:$("name").value,identity:profile()},null))}catch(e){err(e)}};
 $("leave").onclick=()=>{if(session&&!session.local)api(roomPath("leave"),{}).catch(()=>{});epoch++;session=null;state=null;localPractice=null;localStorage.removeItem("up-session");$("game").hidden=true;$("lobby").hidden=false;resetVictory();updateTutorialButton();window.scrollTo(0,0);err(null)};
-$("copy").onclick=async()=>{if(session?.local)return;const u=new URL(onlineEndpoint||location.href);u.searchParams.set("room",session.code);try{if(navigator.share)await navigator.share({title:"Under Pressure: Deep Trouble",text:"Join my crew: "+session.code,url:u.href});else{await navigator.clipboard.writeText(u.href);$("copy").textContent="Copied!"}}catch(e){if(e.name!=="AbortError")err(Error("Room code: "+session.code))}};
+function loungeMessage(message){loungeFlash=message;loungeFlashUntil=Date.now()+5000;$("loungeNote").textContent=message}
+async function inviteCrew(){if(!session||session.local)return;const u=new URL(onlineEndpoint||location.href);u.searchParams.set("room",session.code);try{if(navigator.share)await navigator.share({title:"Under Pressure: Deep Trouble",text:"Join my crew: "+session.code,url:u.href});else{await navigator.clipboard.writeText(u.href);$("copy").textContent="Copied!";loungeMessage("Invite link copied.")}}catch(e){if(e.name!=="AbortError")loungeMessage("Share the party code "+session.code+" with your friends.")}}
+$("copy").onclick=$("loungeInvite").onclick=inviteCrew;
+$("loungeCopyCode").onclick=async()=>{if(!session||session.local)return;try{await navigator.clipboard.writeText(session.code);loungeMessage("Party code copied.")}catch{loungeMessage("Share this code: "+session.code)}};
+$("loungeLook").onclick=()=>$("gameWardrobe").click();
+$("loungeWave").onclick=()=>document.querySelector('#emotes [data-code="wave"]')?.click();
 $("start").onclick=async()=>{try{await api(roomPath("start"),{});poll()}catch(e){err(e)}};
 installSocial({audio,online:onlineAvailable,send:async code=>{if(!session)return;try{await api(roomPath("react"),{code});poll()}catch(e){err(e)}},identity:async value=>{try{await api(roomPath("identity"),value);poll();return true}catch(e){err(e);return false}}});
 installLogbook();installVictory(profile);
@@ -72,6 +77,18 @@ function renderTutorial(s,me){
  else{step="STEP 3 OF 3";title="Try ESCAPE";text="Bank 6 points. Sole launch +1; escape just before a collapse +2. This training crossing is scripted."}
  if($("tutorialStep").textContent!==step){$("tutorialStep").textContent=step;$("tutorialTitle").textContent=title;$("tutorialText").textContent=text}
 }
+function renderLounge(s){
+ const show=!session.tutorial&&(s.phase==="lobby"||s.phase==="finished");$("crewLounge").hidden=!show;if(!show){loungeKey="";loungeFlashUntil=0;return}
+ const roster=s.players.filter(p=>p.connected!==false).sort((a,b)=>a.id===b.id?0:a.id===session.id?-1:b.id===session.id?1:a.id===s.host?-1:b.id===s.host?1:Number(!!a.bot)-Number(!!b.bot)||a.id.localeCompare(b.id));
+ const humans=roster.filter(p=>!p.bot).length,bots=roster.length-humans,need=Math.max(0,3-roster.length),isHost=s.host===session.id;
+ $("loungeTitle").textContent=s.phase==="finished"?"One more expedition?":s.publicRoom?"Finding a crew":bots?"Practice crew":"Assemble your crew";
+ $("loungeCount").textContent=humans+" human"+(humans===1?"":"s")+(bots?" + "+bots+" bots":"");
+ $("loungeNote").textContent=Date.now()<loungeFlashUntil?loungeFlash:need?"Need "+need+" more diver"+(need===1?"":"s")+" to begin.":s.phase==="finished"?(isHost?"Start a rematch when your crew is ready.":"Waiting for the host to rematch."):s.publicRoom?"Public departure starts automatically.":isHost?"Your crew is ready. Start when everyone is here.":"Your host will start the expedition.";
+ $("loungeInvite").hidden=!!session.local||!!s.publicRoom;$("loungeRoomCode").hidden=!!session.local||!!s.publicRoom;$("loungeCode").textContent=session.local?"":session.code;
+ const key=JSON.stringify([s.host,...roster.map(p=>[p.id,p.name,p.bot,p.appearance])]);if(key===loungeKey)return;loungeKey=key;
+ const nodes=roster.map((q,i)=>{const card=document.createElement("div");card.className="lounge-diver"+(q.id===session.id?" own":"");if(i<12){const c=document.createElement("canvas");c.width=c.height=100;c.setAttribute("aria-hidden","true");drawPortrait(c,q);card.append(c)}else{const c=document.createElement("div");c.className="lounge-initial";c.textContent=q.name.slice(0,1);card.append(c)}const name=document.createElement("strong");name.textContent=q.name;const tag=document.createElement("small");tag.textContent=q.id===session.id?(isHost?"YOU · HOST":"YOU"):q.id===s.host?"HOST":q.bot?"BOT":"CREW";card.append(name,tag);return card});
+ $("loungeCrew").replaceChildren(...nodes);
+}
 function render(s){state=s;scene.receive(s,session.id);audio.update(s,session.id);const key=[s.match,s.round,s.turn,s.phase].join(":");if(key!==turnKey){turnKey=key;seq=s.ownChoice?.seq||0;pending=null}
  seq=Math.max(seq,s.ownChoice?.seq||0);
  if(s.ownChoice?.seq===seq)pending=null;
@@ -86,7 +103,7 @@ function render(s){state=s;scene.receive(s,session.id);audio.update(s,session.id
  const ek=eventKey(s);if(ek!==renderedEvent){renderedEvent=ek;const banner=$("eventBanner");banner.textContent=s.last?.imploded?"HULL FAILURE":aboard<=4&&s.phase==="dive"?"":s.last?.escaped.length?s.last.escaped.length+" ESCAPE"+(s.last.escaped.length===1?" POD":" PODS")+" LAUNCHED":aboard===1&&s.phase==="dive"?"LAST DIVER ABOARD":"";banner.classList.remove("reveal");void banner.offsetWidth;if(banner.textContent)banner.classList.add("reveal");}
  const leader=Math.max(0,...s.players.filter(p=>p.status!=="spectator").map(p=>p.total));
  $("status").textContent=s.phase==="lobby"?(s.publicRoom?"Finding divers…":"Waiting for the crew"):s.phase==="finished"?"Winners: "+s.players.filter(p=>p.total===leader&&p.status!=="spectator").map(p=>p.name).join(", "):s.phase==="break"?(s.last?.imploded?"IMPLOSION!":"All escaped!"):""+(me?.status==="aboard"?(aboard===1?"YOU ARE THE LAST ABOARD":aboard<=4?"Final "+aboard+" — who dares go deeper?":"Will you risk the next depth?"):me?.status==="escaped"?"Safe! Watching the crew.":me?.status==="lost"?"Hull failure.":"Spectating");
- renderSocial(s,session.id);renderDiveDeck(s,session.id,scene);if(!session.tutorial){recordMatch(s,session);renderVictory(s,session.id)}else{$("results").hidden=true;resetVictory()}renderTutorial(s,me);
+ renderSocial(s,session.id);renderLounge(s);renderDiveDeck(s,session.id,scene);if(!session.tutorial){recordMatch(s,session);renderVictory(s,session.id)}else{$("results").hidden=true;resetVictory()}renderTutorial(s,me);
  renderButtons();
 }
 async function poll(){if(!session||polling)return;polling=true;const e=epoch;try{const start=Date.now(),s=await api(roomPath("state"));if(e===epoch){offset=s.serverNow-(start+Date.now())/2;err(null);render(s)}}catch(error){if(e===epoch){if(error.message==="Room or session not found"){epoch++;session=null;state=null;localStorage.removeItem("up-session");$("game").hidden=true;$("lobby").hidden=false;err(Error("That room has closed. Join another crew."))}else err(Error("Reconnecting… "+error.message))}}finally{polling=false}}

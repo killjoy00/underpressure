@@ -20,12 +20,12 @@ try{
  await host.locator("#create").click();await host.locator("#game").waitFor({state:"visible"});const a=await host.evaluate(()=>JSON.parse(localStorage.getItem("up-session")));
  const join=async name=>(await request("/api/rooms/"+a.code+"/join",{name})).data;
  const b=await join("Fin"),c=await join("Pebble");
- assert.ok(b.key&&c.key);const rescued=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});rescued.on("pageerror",e=>errors.push(e.message));await rescued.addInitScript(session=>localStorage.setItem("up-session",JSON.stringify(session)),b);await rescued.goto(url);await host.waitForFunction(()=>document.querySelector("#count").textContent.includes("3"));
+ assert.ok(b.key&&c.key);await host.waitForFunction(()=>document.querySelectorAll("#loungeCrew .lounge-diver").length===3);assert.equal(await host.locator("#loungeCode").textContent(),a.code);assert.match(await host.locator("#loungeTitle").textContent(),/Assemble your crew/);assert.match(await host.locator("#loungeCrew").textContent(),/Captain/);await host.locator("#loungeWave").click();await until(async()=>{const s=await state(b);return s.messages.some(m=>m.code==="wave")});await sleep(1700);const rescued=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});rescued.on("pageerror",e=>errors.push(e.message));await rescued.addInitScript(session=>localStorage.setItem("up-session",JSON.stringify(session)),b);await rescued.goto(url);await host.waitForFunction(()=>document.querySelector("#count").textContent.includes("3"));
  assert.deepEqual((await state(a)).players.find(p=>p.id===a.id).appearance,{animal:"octopus",suit:"plum",accessory:"crown",pod:"teacup"});
  // Heartbeat the other real sessions; these clients deliberately let the timeout default to escape.
  const heartbeat=setInterval(()=>Promise.all([state(b),state(c)]).catch(()=>{}),1200);
  try {
- await host.locator("#start").click();await host.locator("#stay").waitFor({state:"visible"});await host.locator("#outsideView").waitFor({state:"visible"});assert.ok(await host.locator("#outsideScene").evaluate(c=>c.width>0&&c.height>0));await host.locator("#stay").click();
+ await host.locator("#start").click();await host.locator("#stay").waitFor({state:"visible"});assert.equal(await host.locator("#crewLounge").isVisible(),false);await host.locator("#outsideView").waitFor({state:"visible"});assert.ok(await host.locator("#outsideScene").evaluate(c=>c.width>0&&c.height>0));await host.locator("#stay").click();
  await until(async()=>{const s=await state(a);return s.ownChoice?.choice==="stay"&&s});
  await host.locator('[data-code="dance"]').click();
  const observed=await until(async()=>{const snap=await state(b);return snap.messages.some(m=>m.code==="dance")&&snap});assert.equal(observed.ownChoice,null);assert.ok(!("failure" in observed));assert.ok(observed.messages.some(m=>m.code==="dance"));
