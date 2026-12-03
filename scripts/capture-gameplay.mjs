@@ -67,6 +67,6 @@ try{
  await context.close();const raw=await video.path();
  // Keep one continuous real game recording. Sync the actual recorded WebAudio to the captured browser video.
  const offset=Math.max(0,(audioStart-recStart)/1000);
- execFileSync("ffmpeg",["-y","-i",raw,"-itsoffset",offset.toFixed(3),"-i",dir+"/sound.webm","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","fast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","+faststart","-shortest",dir+"/under-pressure-gameplay.mp4"],{stdio:"inherit"});
+ execFileSync("ffmpeg",["-y","-ss",offset.toFixed(3),"-i",raw,"-i",dir+"/sound.webm","-map","0:v:0","-map","1:a:0","-c:v","libx264","-preset","fast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","+faststart","-shortest",dir+"/under-pressure-gameplay.mp4"],{stdio:"inherit"});
  const probe=execFileSync("ffprobe",["-v","error","-show_entries","stream=codec_type,codec_name:format=duration","-of","json",dir+"/under-pressure-gameplay.mp4"],{encoding:"utf8"});console.log(probe);assert.ok((await stat(dir+"/under-pressure-gameplay.mp4")).size>10000);
 }finally{if(browser)await browser.close();server.kill()}
