@@ -185,3 +185,6 @@ The optional first dive uses an isolated one-round Match engine with Pebble and 
 
 ### Character art
 Give each of the twelve animal species a distinct sculpted head silhouette and facial layout, with rounded ears/tufts/spines, layered muzzles, big expressive eyes, subtle freckles, stripes, sucker details, and soft costume stitching. Apply to the main scene, portraits, rescue party and cosmetics preview using the same renderer. Retain all existing cosmetics and exact roster-to-character mapping.
+
+### Six destination environments and resolved cinematics
+Give every dive a distinct illustrated world: sunlit kelp forest and ray, candy coral and anemone garden, striped-awning sunken diner, pastel jelly lantern parade, rock arch and crystals, and a friendly giant whale among bioluminescent motes. Depth darkens each palette independently of hidden risk. Cabin and exterior use the same world. After a resolved escape, each real pod eases out of the hatch, rises with a curved bubble trail, and highlights the local diver. A resolved implosion compresses the exterior hull into a soft bubble cloud while water washes across the cabin. Keep effects nonblocking, no additional audio, no flashing, and static presentation for reduced motion. Neither cinematics nor palette communicate an upcoming outcome.
