@@ -28,7 +28,7 @@ Support private rooms with invite links or join codes and public matchmaking. Pu
 
 ## 3. Match structure
 
-- Six independent dives per match; target approximately 5–10 minutes total.
+- Six independent dives per match; target approximately five minutes total; shorter matches are fine. No balance tuning or extra playtesting is needed before building the social game.
 - Everyone begins each dive aboard the same submarine, regardless of their prior result.
 - Each dive starts at a safe shallow depth. The sub descends through progressively more dangerous zones.
 - Each active player secretly chooses **STAY ABOARD** or **ESCAPE** during each decision window and can change their selection until the deadline.
@@ -117,12 +117,20 @@ The core interface is mobile-first: large STAY and ESCAPE buttons, depth and dea
 
 Build the full core loop first: lobby and join code, synchronized live descent, secret simultaneous choices, scoring, last-player continuation, spectator mode, six-dive standings and rematch. Prioritize animation and sound from the first playable prototype.
 
-Do not add character abilities, inventories, complicated objectives or gameplay-affecting power-ups at launch. Cosmetic crew customization and additional submarine looks can expand later without altering fair competition.
+Do not add character abilities, inventories, complicated objectives or gameplay-affecting power-ups at launch. Player-selectable animal identity and suit colors are required in the first complete game. Additional cosmetic submarine looks can expand later without altering fair competition.
 
-Playtest the reward curve, hidden implosion distribution, decision duration, timeout behavior, match length and the tension of playing as the last remaining crew member. Compare small and large rooms using the same rules. Check whether most players have meaningful decisions and whether escaped players remain entertained.
+Keep the existing six-dive scoring, conditional implosion hazards and 6.5-second decision windows. Match length is acceptable; defer balance tuning until requested. Prioritize finishing the experience over expanding test infrastructure.
 
 The goal is not to make the submarine simulation complicated. The goal is to make choosing whether to stay an unforgettable social moment.
 
 ## Approved visual direction (December 2, 2026)
 
 Whimsical, clean matte-color submarine interior with large panoramic windows and tiered benches. Use a plain typographic wordmark, not glossy promotional lettering or steampunk brass. Animal divers have recognizable species silhouettes (otter, axolotl, cat, frog, penguin, rabbit, pufferfish and crab), consistent identity by player ID and simple reactions. Every active player, including an actual practice bot, has exactly one visible seated character. No capped display, generic extra figures, or '+N' placeholders in the cabin; adapt columns, rows and scale for up to 100. Escaped players leave the cabin and remain spectators. The roster identifies players individually. Keep existing decisions, deadlines, scoring and hidden failure rules unchanged.
+
+## Required gameplay experience (owner decision, December 2, 2026)
+
+**Last aboard is a must.** When the crew drops to one active player, immediately spotlight the actual remaining animal, show their name and current bankable reward, bring in a solo musical cue, intensify the pressure animation, and give all escaped/lost players a clear way to cheer, taunt or bluff. Keep the decision controls available for the lone diver. Make their eventual escape or implosion an unmistakable shared payoff. No bonus, immunity, automatic escape, extra turn, or scoring change.
+
+**Player identity is a must.** Let each player choose their named animal species and suit color before joining, keep that identity throughout the match and on reconnect, and show it in the cabin, standings and end-of-match results. One distinct character for each real active player or actual bot, never a decorative crowd. Cosmetics never affect scores or risk.
+
+Ship the social loop: preset, rate-limited reactions and bluff messages that are explicitly not actual choices; interactive spectators; compact live standings with a rank-change recap between dives and a final winner celebration; humorous awards that do not affect scores; bot personalities; brief optional how-to-play guidance; public queue with automatic start once enough people are present; private room size and identity controls; animated descent, escape and implosion, escalating original audio, mute/reduced-motion and optional haptics. Preserve the private simultaneous decision contract and existing balance. Aim to build these features now, not add balance studies or infrastructure work.
