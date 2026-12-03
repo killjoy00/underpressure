@@ -11,10 +11,11 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - run: node --check server.mjs && node --check public/app.js
+      - run: node --check server.mjs && node --check public/app.js && node --check public/scene.js
       - run: |
           node server.mjs &
           PID=$!
           trap 'kill $PID' EXIT
           for i in $(seq 1 20); do curl -fsS http://localhost:3000/health && break; sleep 1; done
           curl -fsS http://localhost:3000/ | grep -q 'UNDER'
+          curl -fsS http://localhost:3000/scene.js | grep -q 'class DiveScene'

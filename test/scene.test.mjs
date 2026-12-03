@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {crewColor,zoneName,eventKey,visibleCrew} from "../public/scene.js";
+test("depth zones use only public depth",()=>{assert.equal(zoneName(100),"SUNLIT WATERS");assert.equal(zoneName(600),"CRUSH ZONE")});
+test("crew is stable, bounded, and prioritizes local diver",()=>{const players=Array.from({length:100},(_,i)=>({id:"p"+i,status:"aboard"}));players[0].status="escaped";const s={players,phase:"dive"};const crew=visibleCrew(s,"p99");assert.equal(crew.length,8);assert.equal(crew[0].id,"p99");assert.ok(!crew.some(p=>p.id==="p0"));assert.equal(crewColor("p99"),crewColor("p99"))});
+test("each resolved checkpoint triggers one visual event",()=>{const s={match:1,round:1,last:{depth:200,at:1,imploded:false}};assert.equal(eventKey(s),eventKey({...s,serverNow:20}));assert.notEqual(eventKey(s),eventKey({...s,round:2}));assert.equal(eventKey({last:null}),"")});

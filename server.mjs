@@ -15,7 +15,7 @@ function auth(req,code){
  const room=rooms.get(code),key=(req.headers.authorization||"").replace(/^Bearer /,""),id=room?.tokens.get(key);
  if(!room||!id)throw Error("Room or session not found");room.touched=now();return {room,id};
 }
-const staticFiles={"/":["index.html","text/html"],"/app.js":["app.js","text/javascript"],"/style.css":["style.css","text/css"]};
+const staticFiles={"/":["index.html","text/html"],"/app.js":["app.js","text/javascript"],"/style.css":["style.css","text/css"],"/scene.js":["scene.js","text/javascript"]};
 const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,"http://localhost"),path=url.pathname,method=req.method;
