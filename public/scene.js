@@ -217,8 +217,8 @@ function pod(c,x,y,scale,color,style="classic",player=null,age=0){
 export function drawPodPortrait(canvas,p){const c=canvas.getContext("2d");if(!c)return;c.setTransform(canvas.width/100,0,0,canvas.height/100,0,0);c.clearRect(0,0,100,100);rr(c,2,2,96,96,22,"#d9efe4");pod(c,50,46,1.15,crewColor(p.id,p.appearance?.suit),p.appearance?.pod,p,0)}
 export class DiveScene{
  constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext("2d");this.motion=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches??false;this.reset()}
- reset(){this.key="";this.pods=[];this.impact=-1e9;this.me=null;this.diveKey="";this.lastDraw=0;this.focus="";this.emotions=new Map();this.reactionId=0;this.escapeAt=-1e9}
- receive(s,id){this.me=id;for(const m of s.messages||[]){if(m.id>this.reactionId){this.reactionId=m.id;this.emotions.set(m.player,{code:m.code,until:performance.now()+1600})}}const dive=s.match+":"+s.round;if(dive!==this.diveKey){this.pods=[];this.impact=-1e9;this.diveKey=dive;this.focus=""}const k=eventKey(s);if(k&&k!==this.key){const now=performance.now();if(s.last.escaped.length)this.escapeAt=now;this.pods=s.last.escaped.map((id,i)=>{const player=s.players.find(p=>p.id===id);return {start:now+(i%12)*34,x:130+(i%12)*65,color:crewColor(id,player?.appearance?.suit),style:player?.appearance?.pod,player,lane:Math.floor(i/12)}});if(s.last.imploded)this.impact=now}this.key=k}
+ reset(){this.key="";this.pods=[];this.impact=-1e9;this.me=null;this.diveKey="";this.lastDraw=0;this.focus="";this.emotions=new Map();this.reactionId=0;this.escapeAt=-1e9;this.seatPositions=new Map();this.seatTargets="";this.seatFrom=new Map();this.seatChanged=0}
+ receive(s,id){this.me=id;for(const m of s.messages||[]){if(m.id>this.reactionId){this.reactionId=m.id;this.emotions.set(m.player,{code:m.code,until:performance.now()+1600})}}const dive=s.match+":"+s.round;if(dive!==this.diveKey){this.pods=[];this.impact=-1e9;this.diveKey=dive;this.focus="";this.seatPositions.clear();this.seatTargets="";this.seatFrom.clear()}const k=eventKey(s);if(k&&k!==this.key){const now=performance.now();if(s.last.escaped.length)this.escapeAt=now;this.pods=s.last.escaped.map((id,i)=>{const player=s.players.find(p=>p.id===id);return {start:now+(i%12)*34,x:130+(i%12)*65,color:crewColor(id,player?.appearance?.suit),style:player?.appearance?.pod,player,lane:Math.floor(i/12)}});if(s.last.imploded)this.impact=now}this.key=k}
  draw(s,fraction){
   const canvas=this.canvas,c=this.ctx;if(!c||!canvas.clientWidth||!canvas.clientHeight)return;
   const now=performance.now();if(now-this.lastDraw<33)return;this.lastDraw=now;
@@ -226,6 +226,8 @@ export class DiveScene{
   c.setTransform(w/1000,0,0,h/600,0,0);c.clearRect(0,0,1000,600);
   const t=this.motion?0:now/1000,depth=s.phase==="dive"?s.depth+fraction*100:s.depth,stress=clamp((depth-120)/600),failed=!!s.last?.imploded&&s.phase!=="dive",age=(now-this.impact)/1000,lobby=canvas.id==="lobbyScene";
   const seats=seatLayout(visibleCrew(s,this.me));canvas.dataset.renderedCrewCount=String(seats.length);
+  // Ease the remaining animals into their new seats. Never duplicate an occupant.
+  const targetKey=seats.map(q=>q.player.id+":"+q.x+":"+q.y+":"+q.scale).join("|");if(targetKey!==this.seatTargets){this.seatTargets=targetKey;this.seatFrom=new Map(this.seatPositions);this.seatChanged=now}const blend=this.motion?1:clamp((now-this.seatChanged)/480),ease=1-(1-blend)**3;const poses=new Map();for(const q of seats){const from=this.seatFrom.get(q.player.id)||q;poses.set(q.player.id,{...q,x:from.x+(q.x-from.x)*ease,y:from.y+(q.y-from.y)*ease,scale:from.scale+(q.scale-from.scale)*ease})}this.seatPositions=poses;
   c.save();if(!this.motion&&stress>.62&&!failed)c.translate(Math.sin(t*22)*(1+stress*3),Math.cos(t*19)*(1+stress*2));cabin(c,t,depth,stress,lobby,s.round||1);
   if(!lobby)hullDamage(c,t,failed?s.depth+100:depth,this.motion);
   if(seats.length>=1&&seats.length<=4&&s.phase==="dive"){const g=c.createRadialGradient(500,365,45,500,365,520);g.addColorStop(0,seats.length===1?"#fff2a7bb":"#fff4b255");g.addColorStop(1,"#17465777");c.fillStyle=g;c.fillRect(0,239,1000,286);for(const seat of seats){const glow=c.createRadialGradient(seat.x,seat.y-35,10,seat.x,seat.y-35,105);glow.addColorStop(0,"#fff0bb70");glow.addColorStop(1,"#fff0bb00");c.fillStyle=glow;c.fillRect(seat.x-110,seat.y-145,220,220)}}
@@ -239,8 +241,8 @@ export class DiveScene{
    rr(c,72,cushionTop+4,856,Math.max(3,7*scale),Math.max(2,4*scale),"#d1f0e8b5");
    if(seats.length<=32){for(const seat of row){const x=seat.x,w=86*scale;rr(c,x-w/2,y-51*scale,w,71*scale,15*scale,gradient(c,0,y-51*scale,0,y+20*scale,[[0,"#95d9d4"],[.44,"#69bec8"],[1,"#3e91aa"]]),"#488da1",1.45);rr(c,x-w/2+4*scale,y-47*scale,w-8*scale,6*scale,3*scale,"#d9f2e798");if(scale>=.9){for(const side of [-1,1]){const dx=x+side*34*scale;path(c,null,"#d1eeea80",1.15,p=>{p.moveTo(dx,y-37*scale);p.quadraticCurveTo(dx+side*1.5,y-11*scale,dx,y+7*scale)})}}}}
    rr(c,70,y+18*scale,860,Math.max(5,10*scale),Math.max(3,5*scale),"#357c98");
-   for(const seat of row){const em=this.emotions.get(seat.player.id),emotion=em&&em.until>now?em.code:now-this.escapeAt<700&&stress>.45?"panic":"";animal(c,seat,t,stress,seat.player.id===this.me,emotion,seat.player.id===this.focus);if(seats.length<=12){const name=seat.player.id===this.me?"YOU":String(seat.player.name||"Crew").slice(0,15);const font=seats.length<=4?Math.min(24,12.5*seat.scale):15;const labelY=Math.min(520,seat.y+31*seat.scale);const labelW=Math.min(175,Math.max(48,name.length*font*.55+15));rr(c,seat.x-labelW/2,labelY-font-2,labelW,font+7,6,seat.player.id===this.me?"#ffe7a7":"#ebf6e7","#4b91a2",1.5);text(c,name,seat.x,labelY,font,"#285367",800)}}
-   if(seats.length>12){for(const seat of row)if(seat.player.id===this.me||seat.player.id===this.focus){text(c,seat.player.id===this.me?"YOU":String(seat.player.name).slice(0,12),seat.x,seat.y+28*seat.scale,Math.max(10,13*seat.scale),"#204c60")}}
+   for(const target of row){const seat=poses.get(target.player.id);const em=this.emotions.get(seat.player.id),emotion=em&&em.until>now?em.code:now-this.escapeAt<700&&stress>.45?"panic":"";animal(c,seat,t,stress,seat.player.id===this.me,emotion,seat.player.id===this.focus);if(seats.length<=12){const name=seat.player.id===this.me?"YOU":String(seat.player.name||"Crew").slice(0,15);const font=seats.length<=4?Math.min(24,12.5*seat.scale):15;const labelY=Math.min(520,seat.y+31*seat.scale);const labelW=Math.min(175,Math.max(48,name.length*font*.55+15));rr(c,seat.x-labelW/2,labelY-font-2,labelW,font+7,6,seat.player.id===this.me?"#ffe7a7":"#ebf6e7","#4b91a2",1.5);text(c,name,seat.x,labelY,font,"#285367",800)}}
+   if(seats.length>12){for(const target of row){const seat=poses.get(target.player.id);if(seat.player.id===this.me||seat.player.id===this.focus){text(c,seat.player.id===this.me?"YOU":String(seat.player.name).slice(0,12),seat.x,seat.y+28*seat.scale,Math.max(10,13*seat.scale),"#204c60")}}}
   }
   if(!seats.length&&!failed)text(c,"Everyone made it out!",500,380,25,"#377389");
   const words={stay:"I am staying!",escape:"Everybody out!",trust:"Trust me.",chicken:"Chicken!",cheer:"You got this!",panic:"Oh no!",laugh:"Ha ha!",respect:"Respect!",wave:"Wave!",dance:"Dance!",salute:"Salute!",facepalm:"Facepalm!",heart:"Heart!",cry:"Cry!",flex:"Flex!",yawn:"Yawn!"};
@@ -303,19 +305,21 @@ export function drawVictory(canvas,p,style="confetti",time=0,reduced=false){
 
 /** Safe crew party: actual escaped divers, their selected pods, and public reactions only. */
 let rescueFrame=0;
-export function drawRescueParty(canvas,s,id,reduced=false){
+export function drawRescueParty(canvas,s,id,reduced=false,page=0){
  const now=performance.now();if(now-rescueFrame<45||!canvas.clientWidth||!canvas.clientHeight)return;rescueFrame=now;
- const safe=s.players.filter(p=>p.status==="escaped").sort((a,b)=>a.id===id?-1:b.id===id?1:a.id.localeCompare(b.id));
+ const all=s.players.filter(p=>p.status==="escaped").sort((a,b)=>a.id===id?-1:b.id===id?1:a.id.localeCompare(b.id)),safe=all.slice(Math.max(0,page)*6,Math.max(0,page)*6+6);
  const c=canvas.getContext("2d"),dpr=Math.min(2,devicePixelRatio||1),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const W=1000,H=300,t=reduced?0:now/1000;c.setTransform(w/W,0,0,h/H,0,0);c.fillStyle=gradient(c,0,0,0,H,[[0,"#bcefe5"],[.45,"#83d7d7"],[1,"#499db6"]]);c.fillRect(0,0,W,H);
+ // Bright water and a string of colorful pennants over the floating party deck.
+ const light=c.createRadialGradient(500,4,10,500,4,370);light.addColorStop(0,"#fffad3aa");light.addColorStop(1,"#fffad300");c.fillStyle=light;c.fillRect(0,0,W,H);path(c,null,"#3e8b9c88",2,p=>{p.moveTo(55,38);p.quadraticCurveTo(500,100,945,38)});for(let i=0;i<12;i++){const x=79+i*76,y=38+31*Math.sin(Math.PI*x/1000);poly(c,[[x-17,y],[x+17,y],[x,y+25+Math.sin(t*2+i)*2]],["#f1c77d","#eaa2b2","#a9dfb7","#c9b5df"][i%4],"#5e9caa",1)}
  for(let i=0;i<9;i++){const x=wrap(i*124+t*7,1100)-30;path(c,null,"#eafaf466",3,p=>{p.moveTo(x,28+i%3*12);p.quadraticCurveTo(x+34,12+i%3*12,x+69,28+i%3*12)})}
  for(let i=0;i<22;i++){const a=wrap(i*.137-t*.11,1),x=wrap(i*97+Math.sin(t+i)*7,W);oval(c,x,25+a*H,2+i%5,2+i%5,null,"#dff9f5a0",1.7)}
  if(!safe.length)return;
- const cols=Math.min(safe.length,safe.length<=6?6:safe.length<=20?8:12),rows=Math.ceil(safe.length/cols),cw=920/cols,ch=258/rows,sc=Math.min(safe.length===1?1.8:1.25,cw/85,ch/115);
- safe.forEach((q,i)=>{const row=Math.floor(i/cols),col=i%cols,n=Math.min(cols,safe.length-row*cols),x=500+(col-(n-1)/2)*cw,y=35+(row+.65)*ch+Math.sin(t*2+i)*3*sc;
-  const latest=(s.messages||[]).filter(m=>m.player===q.id&&Date.now()-(m.at||0)<5000).at(-1),em=latest?.code||(q.id===id?"wave":"cheer");
-  oval(c,x,y+39*sc,34*sc,7*sc,"#26698533");pod(c,x,y+20*sc,.9*sc,crewColor(q.id,q.appearance?.suit),q.appearance?.pod,null,t*.3);
+ const cols=safe.length,rows=1,cw=900/cols,ch=258,sc=Math.min(safe.length===1?2.12:1.82,cw/88,ch/118);
+ safe.forEach((q,i)=>{const row=Math.floor(i/cols),col=i%cols,n=Math.min(cols,safe.length-row*cols),x=500+(col-(n-1)/2)*cw,y=45+(row+.65)*ch+Math.sin(t*2+i)*3*sc;
+  const latest=(s.messages||[]).filter(m=>m.player===q.id&&Date.now()-(m.at||0)<5000).at(-1),em=latest?.code||(Math.floor(t*.45+i)%5===0?"wave":"");
+  oval(c,x,y+30*sc,41*sc,10*sc,"#26698533");oval(c,x,y+28*sc,38*sc,8*sc,plush(c,x,y+28*sc,38*sc,8*sc,"#efcf99"),"#689da1",1.7);pod(c,x,y+14*sc,.92*sc,crewColor(q.id,q.appearance?.suit),q.appearance?.pod,null,t*.3);
   animal(c,{player:q,x,y:y-10*sc,scale:sc*.75},t,0,q.id===id,em,false);
-  if(safe.length<=20||q.id===id){const name=q.id===id?"YOU":q.name.slice(0,12);const fs=Math.max(10,Math.min(18,13*sc));rr(c,x-Math.max(22,name.length*fs*.28+5),y+44*sc-fs,Math.max(44,name.length*fs*.56+10),fs+6,6,q.id===id?"#ffe8ae":"#f3f8e8","#81bdbf",1);text(c,name,x,y+44*sc,fs,"#2b657c")}
+  const name=q.id===id?"YOU":q.name.slice(0,12),fs=Math.max(15,Math.min(22,13*sc)),labelY=Math.min(282,y+38*sc),labelW=Math.max(65,Math.min(cw-6,name.length*fs*.54+18));rr(c,x-labelW/2,labelY-fs-3,labelW,fs+8,8,q.id===id?"#ffe8ae":"#f3f8e8","#81bdbf",1.4);text(c,name,x,labelY,fs,"#2b657c");const badge=q.closeCallBonus?"CLOSE CALL":q.soloLaunchBonus?"SOLO LAUNCH":"";if(badge&&safe.length<=4){rr(c,x-58,y-73*sc,116,21,8,"#ffe8ac","#d0b27e",1);text(c,badge,x,y-73*sc+15,13,"#82613c")}
  });
 }

@@ -29,7 +29,7 @@ export function renderDiveDeck(s,id,scene){
  if(!aboard.some(p=>p.id===focusId))focusId="";if(aboard.length===1)focusId=aboard[0].id;
  scene.focus=focusId;
  $("spectatorDeck").hidden=!watching;
- $("deckHeadline").textContent=me?.status==="escaped"?"You made it!":aboard.length===1?"The final holdout":aboard.length+" still aboard";$("partyOcean").hidden=!safe.length;$("partyReactions").hidden=me?.status!=="escaped";$("partyCaption").textContent=safe.length+" rescued · "+aboard.length+" still aboard";
+ $("deckHeadline").textContent=me?.status==="escaped"?"You made it!":aboard.length===1?"The final holdout":aboard.length+" still aboard";$("partyOcean").hidden=!safe.length;$("partyReactions").hidden=me?.status!=="escaped";$("partyCaption").textContent=safe.length+" rescued · "+aboard.length+" still aboard";const party=$("partyScene"),next=$("partyNext"),pages=Math.max(1,Math.ceil(safe.length/6)),partyKey=s.match+":"+s.round;if(party.dataset.dive!==partyKey){party.dataset.dive=partyKey;party.dataset.page="0"}const page=Math.min(pages-1,Number(party.dataset.page||0));party.dataset.page=String(page);next.hidden=pages<=1;next.textContent=(page+1)+"/"+pages+" · Next →";next.onclick=()=>{party.dataset.page=String((Number(party.dataset.page||0)+1)%pages);next.textContent=(Number(party.dataset.page)+1)+"/"+pages+" · Next →"};
  $("deckSafe").textContent=me?.status==="escaped"?"You banked "+me.earned+" pts":me?.status==="spectator"?"Watching the current expedition":"Watching live";
  $("podCount").textContent=safe.length+" safe";
  const k=s.match+":"+s.round+":"+s.revision+":"+focusId+":"+watching;if(k!==podKey){podKey=k;
