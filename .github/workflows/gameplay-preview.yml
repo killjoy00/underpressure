@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "scripts/capture-gameplay.mjs"
+      - "public/scene.js"
+      - "public/audio.js"
       - ".github/workflows/gameplay-preview.yml"
 permissions:
   contents: read

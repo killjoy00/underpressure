@@ -150,3 +150,7 @@ Keep bluff messages separate from eight expressive emotes (wave, dance, salute, 
 ### Required tension polish (owner approval)
 
 Show five depth-driven hull stages from shipshape to severe buckling: progressively branching window cracks, wobbling pipes and hull ribs, spreading water jets and warm flashing alarm lamps. Never encode future failure in audiovisual cues. Enlarge and spotlight the final four, final three and head-to-head survivors before the solo finale, with named competitors and distinct music stings; no new mechanic. Original playful plucks, bubbles, creaks, comical escape and implosion cues and an escalating musical pulse replace generic electronic beeps. Keep mute and reduced motion.
+
+### Second art and sound direction pass (owner feedback, Dec 3)
+
+Use the approved reference's panoramic cyan ocean, warm ceiling lamps, rounded teal tiered cushions, expressive toy-like characters, and chunky green/coral decision buttons while keeping a simple wordmark and actual animal identities. Richer illustrated shading and distinct faces replace flat utilitarian shapes. The cabin remains the main view, with a live secondary exterior camera below the decision controls showing descent, resolved escape pods and collapse. Audio uses original short resonant mallet, plucked-string, bass, wood, bubble, creak and water samples with rounded attacks, low-pass filtering and light room ambience instead of robotic pings. Mute, low-motion, secret decisions and every existing score and hazard remain unchanged.

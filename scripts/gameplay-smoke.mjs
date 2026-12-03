@@ -25,7 +25,7 @@ try{
  // Heartbeat the other real sessions; these clients deliberately let the timeout default to escape.
  const heartbeat=setInterval(()=>Promise.all([state(b),state(c)]).catch(()=>{}),1200);
  try {
- await host.locator("#start").click();await host.locator("#stay").waitFor({state:"visible"});await host.locator("#stay").click();
+ await host.locator("#start").click();await host.locator("#stay").waitFor({state:"visible"});await host.locator("#outsideView").waitFor({state:"visible"});assert.ok(await host.locator("#outsideScene").evaluate(c=>c.width>0&&c.height>0));await host.locator("#stay").click();
  await until(async()=>{const s=await state(a);return s.ownChoice?.choice==="stay"&&s});
  await host.locator('[data-code="dance"]').click();
  const observed=await until(async()=>{const snap=await state(b);return snap.messages.some(m=>m.code==="dance")&&snap});assert.equal(observed.ownChoice,null);assert.ok(!("failure" in observed));assert.ok(observed.messages.some(m=>m.code==="dance"));
