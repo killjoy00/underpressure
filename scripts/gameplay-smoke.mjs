@@ -28,7 +28,7 @@ try{
  await host.locator("#start").click();await host.locator("#stay").waitFor({state:"visible"});await host.locator("#stay").click();
  await until(async()=>{const s=await state(a);return s.ownChoice?.choice==="stay"&&s});
  await host.locator('[data-code="dance"]').click();
- const observed=await state(b);assert.equal(observed.ownChoice,null);assert.ok(!("failure" in observed));assert.ok(observed.messages.some(m=>m.code==="dance"));
+ const observed=await until(async()=>{const snap=await state(b);return snap.messages.some(m=>m.code==="dance")&&snap});assert.equal(observed.ownChoice,null);assert.ok(!("failure" in observed));assert.ok(observed.messages.some(m=>m.code==="dance"));
  const late=await join("Late");assert.equal((await state(late)).players.find(p=>p.id===late.id).status,"spectator");
  assert.equal((await act(late,"choice",{match:1,round:1,turn:0,choice:"stay",seq:1})).ok,false);
  await host.locator("#soloBadge").waitFor({state:"visible",timeout:12000});
@@ -40,7 +40,7 @@ try{
  await host.locator("#escape").click();await host.waitForFunction(()=>document.querySelector("#total").textContent==="3 points",{},{timeout:12000});
  console.log("PASS: real private room, identity, private choice, emote, late spectator, solo spotlight, reload, solo escape");
  for(let round=2;round<=6;round++){
-  await host.waitForFunction(r=>document.querySelector("#round").textContent==="DIVE "+r+"/6"&&!document.querySelector("#escape").disabled,r,{timeout:16000});
+  await host.waitForFunction(r=>document.querySelector("#round").textContent==="DIVE "+r+"/6"&&!document.querySelector("#escape").disabled,round,{timeout:16000});
   await host.locator("#escape").click();await host.waitForFunction(n=>document.querySelector("#total").textContent===n+" points",round+2,{timeout:12000});
  }
  await host.locator("#victoryStage").waitFor({state:"visible",timeout:10000});
