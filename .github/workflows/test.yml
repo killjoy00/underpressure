@@ -17,7 +17,7 @@ jobs:
           PID=$!
           trap 'kill $PID' EXIT
           for i in $(seq 1 20); do curl -fsS http://localhost:3000/health && break; sleep 1; done
-          curl -fsS http://localhost:3000/ | grep -q 'UNDER'
+          curl -fsS http://localhost:3000/ | grep -q 'under <em>pressure'
           curl -fsS http://localhost:3000/scene.js | grep -q 'class DiveScene'
   visual-playtest:
     runs-on: ubuntu-24.04

@@ -13,7 +13,7 @@ export function seatLayout(roster){
  const n=roster.length;if(!n)return [];
  const cols=n<=4?n:n<=12?4:n<=32?8:n<=60?10:12,rows=Math.ceil(n/cols);
  const rowHeight=Math.min(112,322/rows),cellWidth=Math.min(176,816/cols);
- const scale=Math.min(n===1?1.65:1.25,cellWidth/74,rowHeight/74);
+ const scale=Math.min(n===1?1.65:1.25,cellWidth/74,rowHeight/100);
  return roster.map((p,i)=>{
   const row=Math.floor(i/cols),col=i%cols,inRow=Math.min(cols,n-row*cols);
   return {player:p,row,col,x:500+(col-(inRow-1)/2)*cellWidth,y:486-(rows-row-1)*rowHeight,scale};
