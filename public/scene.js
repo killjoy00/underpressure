@@ -191,6 +191,73 @@ function ocean(c,depth,t,round=1){
  for(let i=0;i<24;i++){const x=wrap(i*163.3,1000),y=wrap(i*51-t*(5+i%4*3),250);oval(c,x,y,1.5+i%3,1.5+i%3,null,"#e2f8f555",1.2)}
 }
 
+function cabin(c,t,depth,stress,lobby,round){
+ const rim="#327f91",gold="#ffebbc";
+ c.fillStyle=gradient(c,0,0,0,600,[[0,"#deb890"],[.13,"#fff0d4"],[.40,"#f4d7ac"],[.47,"#a3dcd5"],[1,"#3b8298"]]);c.fillRect(0,0,1000,600);
+ // Curved warm plaster-and-painted-wood framing, broad light and soft reflected ocean color.
+ path(c,gradient(c,0,0,0,54,[[0,"#84b8b3"],[1,"#d6e2c9"]]),null,0,p=>{p.moveTo(0,0);p.lineTo(1000,0);p.lineTo(1000,56);p.quadraticCurveTo(500,-11,0,56);p.closePath()});
+ // Panoramic observation lounge: rounded teal window casings, warm inner trim and luminous ocean.
+ const windows=[[22,284],[318,364],[694,284]];
+ for(const [x,w] of windows){rr(c,x-6,26,w+12,231,52,"#397f8d55");rr(c,x-4,19,w+8,229,49,gradient(c,x,19,x,248,[[0,"#fbefd4"],[.25,"#c5decb"],[1,"#6da7b1"]]),"#5d9c9e",2.4);rr(c,x+3,23,w-6,222,44,gradient(c,x,23,x,245,[[0,"#a6e4d9"],[.48,"#5bb7c6"],[1,"#3587a1"]]),"#4897a7",2.8)}
+ c.save();c.beginPath();for(const [x,w] of windows)c.roundRect(x+11,30,w-22,203,35);c.clip();ocean(c,depth,t,round);c.restore();
+ for(const [x,w] of windows){rr(c,x+9,28,w-18,207,37,null,"#397f98",4);rr(c,x+3,22,w-6,219,43,null,"#f6edd16b",2.5);path(c,null,"#e1fbf799",4,p=>{p.moveTo(x+27,62);p.quadraticCurveTo(x+30,42,x+65,40);p.lineTo(x+w*.44,40)});path(c,null,"#9ce7e899",3,p=>{p.moveTo(x+w-44,225);p.quadraticCurveTo(x+w-22,222,x+w-19,190)})}
+ // Curved roof, warm reading lamps and small brass-free fittings.
+ rr(c,-22,-23,1044,53,20,gradient(c,0,-10,0,30,[[0,"#418fa2"],[1,"#81c7c9"]]),"#428f9f",2.5);
+ for(const x of [150,500,850]){const glow=c.createRadialGradient(x,20,4,x,20,72);glow.addColorStop(0,"#fff5c677");glow.addColorStop(1,"#fff5c600");c.fillStyle=glow;c.fillRect(x-74,0,148,96);rr(c,x-44,5,88,17,9,"#e5ba82","#6d99a0",2);rr(c,x-35,8,70,10,5,gold);line(c,x-24,10,x+24,10,"#fffbe9",2.4)}
+ rr(c,8,241,984,326,30,gradient(c,0,241,0,567,[[0,"#65bbc5"],[.25,"#409eaf"],[1,"#26758f"]]),rim,3);
+ rr(c,24,254,952,298,25,gradient(c,0,254,0,552,[[0,"#b4e2d6"],[.48,"#8acbd0"],[1,"#509caf"]]),"#4e9eae",2);
+ for(const x of [41,959]){rr(c,x-14,275,28,214,13,gradient(c,0,275,0,489,[[0,"#b6ddd1"],[1,"#6cb6c0"]]),rim,2);rr(c,x-9,291,18,31,8,"#e6b47e");rr(c,x-6,295,12,23,6,gold)}
+ for(const x of [282,718]){c.save();c.translate(x,22);c.rotate(Math.sin(t*(2+stress*8))*.04*(1+stress*4));line(c,0,0,0,28,rim,3);rr(c,-11,25,22,14,6,null,"#d1e8d2",5);c.restore()}
+ oval(c,500,247,32,14,"#fff0ce","#34788c",2);line(c,500,251,500+Math.cos(Math.PI*(1-stress))*22,251-Math.sin(Math.PI*stress)*10,"#d86e72",3);
+ // Floor and toy-like dashboard. Decorations stay in the corners, away from the roster.
+ rr(c,-20,523,1040,88,24,gradient(c,0,523,0,610,[[0,"#91d8d9"],[.18,"#4cabbc"],[1,"#225d7a"]]),rim,3);
+ rr(c,-6,528,1012,12,6,"#d3eee0");rr(c,98,547,804,20,10,"#337d92");for(let i=0;i<8;i++){const x=124+i*107;line(c,x,563,x+29,563,"#8bc7ce",2)}
+ // Little cabin decals and knotted loops: non-interactive, never additional crew.
+ for(const side of [-1,1]){const x=500+side*458;oval(c,x,270,12,12,"#e8bf8d","#74a8a9",1.3);oval(c,x,270,7,7,"#b0d8d2");for(let j=0;j<5;j++){const a=j*TAU/5;oval(c,x+Math.cos(a)*5,270+Math.sin(a)*5,1.6,1.6,"#6ca7af")}}
+ for(const x of [74,926]){rr(c,x-23,546,46,20,9,"#e7bc83","#447b89",2);rr(c,x-17,550,34,12,6,gold)}
+ for(const side of [-1,1]){const x=500+side*458;c.save();c.translate(x,520);for(let i=0;i<5;i++){const lean=side*(i-2)*9;path(c,null,"#386f72",4,p=>{p.moveTo(0,-5);p.quadraticCurveTo(lean*1.1,-35,lean,-48-i%2*14)});c.save();c.translate(lean,-42-i%2*13);c.rotate((i-2)*.35);oval(c,0,-10,8,15,i%2?"#80c29c":"#aad49d");c.restore()}rr(c,-15,-17,30,28,7,"#edb889","#8b9c83",2);rr(c,-18,-20,36,8,4,"#f2d2a7");c.restore()}
+ if(stress>.38){c.fillStyle="rgba(247,149,117,"+((stress-.38)*.12)+")";c.fillRect(0,0,1000,600);for(const x of [80,920])oval(c,x,14,15,10,stress>.75?"#f58887":"#f5bc79",rim,2)}
+}
+
+// The cabin ages continuously from public depth. All divers see the same damage level
+// regardless of the hidden failure checkpoint; the next dive starts pristine.
+function crack(c,pts,grow,width=3){
+ const steps=pts.length-1,end=clamp(grow)*steps;if(end<=0)return;
+ path(c,null,"#396c82bd",width,p=>{p.moveTo(...pts[0]);for(let i=1;i<=Math.min(steps,Math.ceil(end));i++){const a=pts[i-1],b=pts[i],f=clamp(end-i+1);p.lineTo(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f)}});
+ path(c,null,"#f8ffe8c9",Math.max(1,width*.45),p=>{p.moveTo(pts[0][0]+2,pts[0][1]+1);for(let i=1;i<=Math.min(steps,Math.ceil(end));i++){const a=pts[i-1],b=pts[i],f=clamp(end-i+1);p.lineTo(a[0]+(b[0]-a[0])*f+2,a[1]+(b[1]-a[1])*f+1)}});
+}
+function hullDamage(c,t,depth,reduced=false){
+ const d=clamp((depth-100)/600),rattle=depth>=200,leaks=depth>=350;
+ if(!rattle)return;
+ const bend=clamp((depth-275)/425)*17,wobble=reduced?0:Math.sin(t*15)*bend*.12;
+ // Bowed hull ribs and compressed seams; never cover the decision controls or diver faces.
+ for(const x of [309,689]){const sign=x<500?1:-1;
+  path(c,null,"#326f83",10,p=>{p.moveTo(x,23);p.quadraticCurveTo(x+sign*(bend+wobble),123,x,238)});
+  path(c,null,"#bce5db",4,p=>{p.moveTo(x-2,25);p.quadraticCurveTo(x-2+sign*(bend+wobble),123,x-2,238)});
+ }
+ for(const x of [92,908]){const tilt=reduced?0:Math.sin(t*(7+d*12)+x)*(.025+d*.06);
+  c.save();c.translate(x,263);c.rotate(tilt);rr(c,-44,-10,88,17,8,"#6eb8bd","#386f82",3);for(const dx of [-29,28])rr(c,dx-5,-13,10,23,3,"#d4e7cc","#497f8b",2);c.restore();
+  if(d>.28){for(let i=0;i<3;i++){const a=wrap(t*3+i*.32,1);line(c,x+(x<500?1:-1)*(46+a*9),252-i*7,x+(x<500?1:-1)*(53+a*12),248-i*7,"#f5d083aa",2)}}
+ }
+ // Two windows first, then the center and branching hairlines.
+ for(const [x,y,start,dir] of [[276,49,240,-1],[725,38,365,1],[563,45,470,-1],[130,178,555,1],[877,193,615,-1]]){
+  const g=clamp((depth-start)/115);if(!g)continue;
+  const pts=[[x,y],[x+dir*13,y+23],[x-dir*7,y+43],[x+dir*14,y+66],[x+dir*2,y+101]];
+  crack(c,pts,g,2.5+g);crack(c,[pts[1],[x+dir*41,y+37],[x+dir*55,y+29]],clamp((g-.33)*2),2.2);crack(c,[pts[2],[x-dir*36,y+56],[x-dir*49,y+81]],clamp((g-.65)*3),2);
+ }
+ if(leaks){const strength=clamp((depth-340)/360);
+  for(const [x,y,sign,start] of [[31,278,1,350],[970,284,-1,435],[308,228,1,550],[688,228,-1,630]]){
+   if(depth<start)continue;const power=.22+strength*.78,n=4+Math.floor(power*12);
+   oval(c,x,y,6+power*2,4,"#477d8b","#e3f6de",1.5);
+   for(let i=0;i<n;i++){const a=wrap((reduced?.24:t*(.8+power)) + i/n,1),dx=sign*(14+a*(40+power*68)),dy=5+a*a*(46+power*95);
+    line(c,x+dx,y+dy,x+dx+sign*(4+8*power),y+dy+7+10*power,"#e9fbf6b8",1.4+power*1.4);
+    oval(c,x+dx,y+dy,1.8+power*2,2.6+power*2,"#bfeff0bc");
+   }
+   if(!reduced&&strength>.55)oval(c,x+sign*44,y+116,22+power*15,4,"#9cdee4a0");
+  }
+ }
+ if(depth>=500){for(const x of [55,945]){const a=reduced?1:.55+.45*Math.sin(t*5+x);oval(c,x,19,20,10,"rgba(255,176,111,"+(.28+a*.52)+")","#b36967",2)}}
+}
 function pod(c,x,y,scale,color,style="classic",player=null,age=0){
  c.save();c.translate(x,y);c.scale(scale,scale);
  if(style==="bubble"){oval(c,0,-2,22,25,color+"aa",INK,2.5);oval(c,0,-2,18,20,"#c5ececcc",INK,1.5);path(c,null,"#f7fff6",3,p=>p.arc(0,-3,15,Math.PI,Math.PI*1.48));rr(c,-14,18,28,7,3,color,INK,2)}

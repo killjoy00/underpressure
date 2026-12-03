@@ -12,7 +12,7 @@ try {
  browser=await chromium.launch({headless:true});
  for(const [label,viewport] of [["mobile",{width:390,height:844}],["desktop",{width:1280,height:900}]]){
   const page=await browser.newPage({viewport,deviceScaleFactor:1,isMobile:label==="mobile",hasTouch:label==="mobile"});
-  page.on("pageerror",e=>errors.push(e.message));
+  page.on("pageerror",e=>{errors.push(e.message);console.error("Browser error:",e.message)});
   page.on("response",r=>{if(r.status()>=500)errors.push(r.status()+" "+r.url())});
   await page.goto(url);
   await page.locator("#practice").waitFor({state:"visible"});
