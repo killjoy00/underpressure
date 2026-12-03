@@ -1,7 +1,9 @@
 // Original illustrated animal crew and rounded panoramic cabin. All crew figures come from public player IDs.
 const COLORS=["#f2ae62","#61bdaf","#e77f88","#a394d4","#71b6dd","#eca1b9","#92bf7d","#f3d47b","#526d92","#efb79a","#9972a5","#b7dce1"];
 export const species=["otter","axolotl","cat","frog","penguin","rabbit","pufferfish","crab","seal","shark","turtle","octopus"];
-const INK="#243e50";
+const INK="#294552";
+// Individual species silhouettes shared by the cabin, portraits and wardrobe.
+const HEADS={otter:[29,24],axolotl:[33,22],cat:[28,26],frog:[33,21],penguin:[25,29],rabbit:[26,28],pufferfish:[32,29],crab:[34,20],seal:[30,27],shark:[33,23],turtle:[28,25],octopus:[32,30]};
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),wrap=(v,m)=>((v%m)+m)%m,TAU=Math.PI*2;
 function hash(id){let n=2166136261;for(const ch of String(id)){n=Math.imul(n^ch.charCodeAt(0),16777619)>>>0}return n;}
 const suitNames=["sunshine","mint","coral","lavender","sky","rose","lime","lemon","navy","peach","plum","ice"];
@@ -50,40 +52,53 @@ function animal(c,seat,t,stress,own,emotion="",focus=false){
  if(own){rr(c,-38,-63,76,92,14,"#fef1ad55","#ffe6a0",2.8)}
  oval(c,0,23,28,5,"#153a4d33");
  if(kind==="turtle"){oval(c,0,5,27,22,"#668a72",INK,2.6);path(c,null,"#b2d09c",2,p=>{p.moveTo(-22,4);p.lineTo(-12,-8);p.lineTo(0,0);p.lineTo(12,-8);p.lineTo(22,4)})}
- if(kind==="octopus"){for(let i=0;i<8;i++){const x=-28+i*8;path(c,null,INK,9,p=>{p.moveTo(x*.7,6);p.quadraticCurveTo(x+Math.sin(t*4+i)*5,21,x,29)});path(c,null,fur,6,p=>{p.moveTo(x*.7,6);p.quadraticCurveTo(x+Math.sin(t*4+i)*5,21,x,29)})}}
+ if(kind==="octopus"){for(let i=0;i<8;i++){const x=-28+i*8;path(c,null,INK,9,p=>{p.moveTo(x*.7,6);p.quadraticCurveTo(x+Math.sin(t*4+i)*5,21,x,29)});path(c,null,fur,6,p=>{p.moveTo(x*.7,6);p.quadraticCurveTo(x+Math.sin(t*4+i)*5,21,x,29)});if(scale>=.9){oval(c,x,26,2,2,"#f2cae7");oval(c,x*.86,19,1.6,1.6,"#f2cae7")}}}
  // Small life vest, rounded flippers and feet. The species silhouette stays above the seat.
  const detail=scale>=.75;
  // Soft contact shadow and rounded, stuffed diving vest instead of hard uniform panels.
  if(detail)oval(c,0,26,29,6,"#22587536");
- rr(c,-22,-4,44,32,13,plush(c,0,9,24,19,suit,detail),tint(suit,-.34),1.7);if(detail){path(c,null,"#fff9db95",1.5,p=>{p.moveTo(-17,1);p.quadraticCurveTo(-20,12,-16,21)});path(c,null,tint(suit,-.17),1.2,p=>{p.moveTo(17,3);p.quadraticCurveTo(20,15,16,23)})}rr(c,-18,-1,9,25,4,tint(suit,-.24));rr(c,9,-1,9,25,4,tint(suit,-.24));rr(c,-16,1,6,6,2,"#f1d5a0");rr(c,10,1,6,6,2,"#f1d5a0");rr(c,-8,6,16,14,5,"#fff0ce","#5b7c7b",1.2);oval(c,0,12,5,4,"#69b9c8");line(c,-4,12,4,12,"#fff0ce",1.4);
+ rr(c,-22,-4,44,32,13,plush(c,0,9,24,19,suit,detail),tint(suit,-.34),1.7);if(detail){path(c,null,"#fff9db95",1.5,p=>{p.moveTo(-17,1);p.quadraticCurveTo(-20,12,-16,21)});path(c,null,tint(suit,-.17),1.2,p=>{p.moveTo(17,3);p.quadraticCurveTo(20,15,16,23)})}rr(c,-18,-1,9,25,4,tint(suit,-.24));rr(c,9,-1,9,25,4,tint(suit,-.24));rr(c,-16,1,6,6,2,"#f1d5a0");rr(c,10,1,6,6,2,"#f1d5a0");rr(c,-9,5,18,15,6,"#fff0ce","#5b7c7b",1.2);if(detail){line(c,-6,7,6,7,"#fff9e5",1);for(const side of [-1,1]){line(c,side*17,5,side*17,13,tint(suit,.28),1.3);oval(c,side*13,19,1.8,1.8,tint(suit,.35))}}oval(c,0,12,5,4,"#69b9c8");line(c,-4,12,4,12,"#fff0ce",1.4);
  if(kind!=="octopus"){oval(c,-15,25,10,5,kind==="seal"||kind==="turtle"?fur:"#37596a",INK,2);oval(c,15,25,10,5,kind==="seal"||kind==="turtle"?fur:"#37596a",INK,2)}
  for(const side of [-1,1]){c.save();c.translate(side*21,3);let arm=happy?-.95+Math.sin(t*8)*.22:panic?.55+Math.sin(t*12)*.1:0;if(emotion==="wave")arm=side===1?-2.25+Math.sin(t*14)*.38:0;if(emotion==="salute")arm=side===1?-2.45:0;if(emotion==="facepalm")arm=side===1?-2.8:0;if(emotion==="flex")arm=-1.65;if(emotion==="yawn")arm=side===1?-2.65:0;c.rotate(side*arm);oval(c,side*2,6,7,11,fur,INK,2.4);c.restore()}
  // Head appendages establish readable silhouettes, even in a 100-player overview.
  if(kind==="rabbit"){for(const side of [-1,1]){c.save();c.translate(side*12,-43);c.rotate(side*(.12+Math.sin(t*2.1+x*.021)*.09+(panic?.18:0)));oval(c,0,-9,8,19,fur,INK,2.4);oval(c,0,-11,3.5,13,"#e6a2ac");c.restore()}}
- if(kind==="cat"){poly(c,[[-25,-33],[-20,-58],[-6,-39]],fur,INK);poly(c,[[25,-33],[20,-58],[6,-39]],fur,INK);poly(c,[[-20,-38],[-19,-50],[-12,-40]],"#dc9d9a");poly(c,[[20,-38],[19,-50],[12,-40]],"#dc9d9a")}
+ if(kind==="cat"){for(const side of [-1,1])path(c,plush(c,side*18,-44,15,16,fur,detail),tint(fur,-.27),2,p=>{p.moveTo(side*26,-32);p.quadraticCurveTo(side*24,-55,side*19,-60);p.quadraticCurveTo(side*12,-57,side*5,-39);p.closePath()});poly(c,[[-20,-38],[-19,-50],[-12,-40]],"#dc9d9a");poly(c,[[20,-38],[19,-50],[12,-40]],"#dc9d9a")}
  if(kind==="otter"){oval(c,-24,-36,10,11,fur,INK);oval(c,24,-36,10,11,fur,INK);oval(c,-24,-36,5,5,"#e1b9a1");oval(c,24,-36,5,5,"#e1b9a1")}
- if(kind==="axolotl"){for(const side of [-1,1])for(let i=0;i<3;i++){const gy=-40+i*11,wave=Math.sin(t*4+i+side)*3;path(c,null,INK,8,p=>{p.moveTo(side*22,gy);p.lineTo(side*(38-i*2),gy-8+i*2+wave)});path(c,null,"#e383a6",5,p=>{p.moveTo(side*22,gy);p.lineTo(side*(38-i*2),gy-8+i*2+wave)})}}
+ if(kind==="axolotl"){for(const side of [-1,1])for(let i=0;i<3;i++){const gy=-40+i*11,wave=Math.sin(t*4+i+side)*3,x=side*(41-i*2),y=gy-8+i*2+wave;path(c,null,"#bd7194",8,p=>{p.moveTo(side*22,gy);p.quadraticCurveTo(side*34,gy+3,x,y)});path(c,null,"#e99ab8",5,p=>{p.moveTo(side*22,gy);p.quadraticCurveTo(side*34,gy+3,x,y)});oval(c,x,y,5,5,"#f1afc9","#c17c9c",1);if(detail)for(let k=0;k<3;k++)line(c,x-side*(2+k*3),y+3,x-side*k*3,y-5,"#efb4ce",1.7)}}
  if(kind==="frog"){oval(c,-17,-42,11,11,fur,INK);oval(c,17,-42,11,11,fur,INK)}
  if(kind==="shark"){path(c,fur,INK,2.5,p=>{p.moveTo(-12,-43);p.quadraticCurveTo(-6,-62,12,-64);p.lineTo(8,-43);p.closePath()});for(const side of [-1,1])poly(c,[[side*18,0],[side*35,7],[side*19,14]],fur,INK)}
  if(kind==="octopus"){oval(c,0,-31,30,28,fur,INK,2.6);for(const side of [-1,1])oval(c,side*20,-15,8,5,"#e8c1dc")}
  if(kind==="seal"){for(const side of [-1,1])oval(c,side*25,8,8,14,fur,INK,2.4)}
- if(kind==="pufferfish"){for(let i=0;i<9;i++){const a=Math.PI+i*TAU/18;poly(c,[[Math.cos(a-.10)*24,-25+Math.sin(a-.10)*24],[Math.cos(a)*34,-25+Math.sin(a)*34],[Math.cos(a+.10)*24,-25+Math.sin(a+.10)*24]],"#f0ce7d",INK,1.8)}}
+ if(kind==="pufferfish"){for(let i=0;i<11;i++){const a=Math.PI+i*TAU/20,x=Math.cos(a),y=Math.sin(a);path(c,"#eec47b","#c49654",1.4,p=>{p.moveTo(Math.cos(a-.12)*27,-25+Math.sin(a-.12)*26);p.quadraticCurveTo(x*38,-25+y*38,x*36,-25+y*36);p.quadraticCurveTo(Math.cos(a+.07)*32,-25+Math.sin(a+.07)*29,Math.cos(a+.12)*27,-25+Math.sin(a+.12)*26);p.closePath()})}}
  if(kind==="crab"){for(const side of [-1,1]){line(c,side*17,-20,side*21,-44,INK,7);line(c,side*17,-20,side*21,-44,fur,4);oval(c,side*21,-45,8,9,fur,INK,2);oval(c,side*21,-46,4,4,"#fdf4db",INK,1.4);oval(c,side*21,-46,1.8,2.5,INK);oval(c,side*30,1,10,9,fur,INK);poly(c,[[side*30,-8],[side*37,-15],[side*40,-3]],fur,INK)}}
- const puff=kind==="pufferfish"&&panic?2.5+Math.sin(t*6)*1.2:0;oval(c,0,-24,30+puff,26+puff,plush(c,0,-24,30+puff,26+puff,fur,detail),tint(fur,-.32),1.7);
+ const puff=kind==="pufferfish"&&panic?2.5+Math.sin(t*6)*1.2:0,[rx,ry]=HEADS[kind],hw=rx+puff,hh=ry+puff;
+ const headFill=plush(c,0,-25,hw,hh,fur,detail),edge=tint(fur,-.29);
+ // Sculpted cheek and forehead contours instead of a universal circular head.
+ path(c,headFill,edge,1.8,p=>{p.moveTo(-hw,-24);p.bezierCurveTo(-hw,-24-hh*.76,-hw*.56,-24-hh,0,-24-hh);p.bezierCurveTo(hw*.56,-24-hh,hw,-24-hh*.76,hw,-24);p.bezierCurveTo(hw,-24+hh*.79,hw*.52,-24+hh,0,-24+hh);p.bezierCurveTo(-hw*.52,-24+hh,-hw,-24+hh*.79,-hw,-24);p.closePath()});
+ if(detail){const soft=tint(fur,-.10);
+  if(kind==="cat"){for(const side of [-1,1])for(let j=0;j<3;j++){const x=side*(18+j*3);path(c,null,soft,2.8,p=>{p.moveTo(x,-42+j*5);p.quadraticCurveTo(x-side*5,-40+j*6,x-side*7,-36+j*6)})}path(c,null,soft,2.5,p=>{p.moveTo(-6,-47);p.quadraticCurveTo(-3,-39,0,-37);p.quadraticCurveTo(3,-39,6,-47)})}
+  if(kind==="otter"){oval(c,-12,-14,12,11,"#e8c8ab");oval(c,12,-14,12,11,"#e8c8ab")}
+  if(kind==="axolotl"){for(const side of [-1,1])for(let j=0;j<3;j++)oval(c,side*(19+j*2),-19+j*3,1.6,1.4,"#dc8caf")}
+  if(kind==="seal"){for(const side of [-1,1])for(let j=0;j<3;j++)oval(c,side*(14+j*3),-19+(j%2)*4,1.5,1.5,"#7899a3")}
+  if(kind==="octopus"){for(let j=0;j<7;j++){const a=Math.PI+j*Math.PI/6;oval(c,Math.cos(a)*22,-27+Math.sin(a)*21,2.4,2.2,"#e4b7d8")}}
+  if(kind==="turtle"){for(const side of [-1,1]){oval(c,side*21,-39,5,4,"#a3c794");oval(c,side*22,-31,3,3,"#679980")}}
+ }
+
  if(detail){path(c,null,"#fff7e88f",2.2,p=>{p.moveTo(-21,-37);p.quadraticCurveTo(-16,-46,-3,-47)});for(const side of [-1,1])oval(c,side*20,-17,5.7,3.7,"#eea2a252");}
- if(kind==="penguin"){oval(c,-10,-23,15,17,"#fff1cf");oval(c,10,-23,15,17,"#fff1cf")}
- if(["otter","cat","rabbit","seal","shark","turtle"].includes(kind)){oval(c,0,-14,kind==="shark"?22:16,kind==="shark"?13:10,cream)}
+ if(kind==="penguin"){oval(c,-9,-23,14,20,"#fff1cf");oval(c,9,-23,14,20,"#fff1cf");oval(c,0,-12,15,11,"#fff1cf")}
+ if(["otter","cat","rabbit","seal","shark","turtle"].includes(kind)){const w=kind==="shark"?25:kind==="seal"?20:kind==="otter"?18:15;oval(c,0,-14,w,kind==="shark"?12:10,plush(c,0,-14,w,12,cream,detail));if(["otter","rabbit","cat","seal"].includes(kind)){oval(c,-w*.35,-13,w*.54,7,tint(cream,.09));oval(c,w*.35,-13,w*.54,7,tint(cream,.09))}}
  if(kind==="turtle"){for(const side of [-1,1]){oval(c,side*18,-35,5,4,"#527f70");oval(c,side*22,-28,3,3,"#527f70")}}
  if(kind==="shark"){for(const side of [-1,1])for(let i=0;i<3;i++)line(c,side*(18+i*3),-23,side*(19+i*3),-17,"#567a99",1.5)}
  if(kind==="pufferfish"){oval(c,0,-15,17,12,cream);for(const side of [-1,1]){oval(c,side*20,-31,2,2,"#d29c60");oval(c,side*13,-42,2,2,"#d29c60")}}
- if(kind==="frog")oval(c,0,-13,17,8,"#dbe7a6");
+ if(kind==="frog"){oval(c,0,-13,24,9,"#dbe7a6");for(const side of [-1,1])oval(c,side*17,-17,5,3,"#f1b1a0a0")}
+ if(kind==="crab"){for(const side of [-1,1]){const x=side*23;oval(c,x,-45,9,11,plush(c,x,-45,9,11,fur),tint(fur,-.3),1.7);oval(c,x,-46,6,7,"#fff6d9");oval(c,x+side*1.5,-45,3.5,4.5,INK);oval(c,x+side*1.5-1,-47,1.3,1.3,"#fff");oval(c,side*22,-14,5,3,"#f7b2aa")}}
  if(kind!=="crab")for(const side of [-1,1]){
-  const ex=side*10,ey=kind==="frog"?-36:-29;
-  if(emotion==="cry"||emotion==="yawn"||emotion==="facepalm"){line(c,ex-4,ey,ex+4,ey,INK,2.6);if(emotion==="cry")oval(c,ex+side*3,ey+8,2,4,"#a9e4f1",INK,1)}else if(happy){path(c,null,INK,2.5,p=>p.arc(ex,ey+2,4,Math.PI,TAU))}else{if(blink){line(c,ex-4,ey,ex+4,ey,INK,2.1)}else{oval(c,ex,ey,5.6,panic?7.1:6.1,"#fff9e6",tint(fur,-.37),1.05);const glance=panic?Math.sin(t*4+x*.04)*1.3:Math.sin(t*.85+x*.01)*.6;oval(c,ex+glance,ey+.65,3.55,4.35,INK);oval(c,ex+glance-1.1,ey-1.2,1.55,1.55,"#fff");oval(c,ex+glance+1,ey+2,0.65,.65,"#bfeaf0") }}
+  const ex=side*(kind==="frog"?15:kind==="axolotl"||kind==="shark"?13:kind==="penguin"?9:11),ey=kind==="frog"?-38:kind==="octopus"?-30:kind==="penguin"?-31:-29;
+  if(emotion==="cry"||emotion==="yawn"||emotion==="facepalm"){line(c,ex-4,ey,ex+4,ey,INK,2.6);if(emotion==="cry")oval(c,ex+side*3,ey+8,2,4,"#a9e4f1",INK,1)}else if(happy){path(c,null,INK,2.5,p=>p.arc(ex,ey+2,4,Math.PI,TAU))}else{if(blink){line(c,ex-4,ey,ex+4,ey,INK,2.1)}else{oval(c,ex,ey,kind==="frog"?7.2:6.2,panic?7.5:kind==="penguin"?6.9:6.5,"#fff9e6",tint(fur,-.37),1.05);const glance=panic?Math.sin(t*4+x*.04)*1.3:Math.sin(t*.85+x*.01)*.6;oval(c,ex+glance,ey+.65,kind==="frog"?4.2:3.9,4.6,INK);oval(c,ex+glance-1.1,ey-1.2,1.55,1.55,"#fff");oval(c,ex+glance+1,ey+2,0.65,.65,"#bfeaf0") }}
   if(panic)line(c,ex-5,ey-9,ex+3,ey-11,INK,1.7);else if(detail)path(c,null,tint(fur,-.36),1.45,p=>{p.moveTo(ex-4,ey-8);p.quadraticCurveTo(ex,ey-10,ex+4,ey-8)})
  }
- if(kind==="penguin")poly(c,[[-7,-16],[0,-9],[7,-16],[0,-19]],"#edaa61",INK,1.5);
- else if(["cat","otter","rabbit","seal"].includes(kind)) {oval(c,0,-17,4,3,INK);line(c,0,-14,0,-11,INK,1.5);if(kind==="cat"||kind==="seal")for(const side of [-1,1]){line(c,side*14,-15,side*25,-19,INK,1.2);line(c,side*14,-12,side*25,-11,INK,1.2)}}
+ if(kind==="penguin"){path(c,plush(c,0,-15,9,7,"#edaa61"),"#c98b4f",1.4,p=>{p.moveTo(-8,-17);p.quadraticCurveTo(0,-22,8,-17);p.quadraticCurveTo(0,-6,-8,-17);p.closePath()})}
+ else if(["cat","otter","rabbit","seal"].includes(kind)) {oval(c,0,-17,4,3,INK);line(c,0,-14,0,-11,INK,1.5);if(kind==="cat"||kind==="seal"||kind==="otter")for(const side of [-1,1]){line(c,side*14,-15,side*25,-19,INK,1.2);line(c,side*14,-12,side*25,-11,INK,1.2)}}
  else if(kind==="shark"){path(c,"#4e6277",INK,1.7,p=>{p.moveTo(-11,-16);p.quadraticCurveTo(0,0,11,-16);p.closePath()});for(const x of [-6,0,6])poly(c,[[x-2,-16],[x+2,-16],[x,-11]],"#fff5df")}
  else if(panic)oval(c,0,-15,4,5,INK);
  else path(c,null,INK,2,p=>p.arc(0,-17,6,.1,Math.PI-.1));

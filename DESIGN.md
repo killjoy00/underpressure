@@ -182,3 +182,6 @@ Smooth seating transitions as the crew shrinks; one animal per occupant througho
 
 ### Playable first dive
 The optional first dive uses an isolated one-round Match engine with Pebble and Fin: first launch at 100m, safe crossings at 100 and 200m, scripted collapse crossing from 300m. The player retains full secret-choice and timeout behavior, receives guided prompts for stay, escape, risk, bonuses and the rescue pod party; the route is explicitly training-only and never contributes to records or unlocks. Completing or replaying training does not modify competitive state, probabilities or timing.
+
+### Character art
+Give each of the twelve animal species a distinct sculpted head silhouette and facial layout, with rounded ears/tufts/spines, layered muzzles, big expressive eyes, subtle freckles, stripes, sucker details, and soft costume stitching. Apply to the main scene, portraits, rescue party and cosmetics preview using the same renderer. Retain all existing cosmetics and exact roster-to-character mapping.
