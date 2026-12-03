@@ -4,13 +4,14 @@ export const species=["otter","axolotl","cat","frog","penguin","rabbit","pufferf
 const INK="#243e50";
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),wrap=(v,m)=>((v%m)+m)%m,TAU=Math.PI*2;
 function hash(id){let n=2166136261;for(const ch of String(id)){n=Math.imul(n^ch.charCodeAt(0),16777619)>>>0}return n;}
-export function crewColor(id){return COLORS[hash(id)%COLORS.length]}
-export function crewSpecies(id){return species[(hash(id)>>>8)%species.length]}
+const suitNames=["sunshine","mint","coral","lavender","sky","rose","lime","lemon"];
+export function crewColor(id,chosen){const i=suitNames.indexOf(chosen);return COLORS[i>=0?i:hash(id)%COLORS.length]}
+export function crewSpecies(id,chosen){return species.includes(chosen)?chosen:species[(hash(id)>>>8)%species.length]}
 export function zoneName(d){return d>=600?"Crush zone":d>=400?"Midnight zone":d>=200?"Twilight zone":"Sunlit waters"}
 export function eventKey(s){return s.last?[s.match,s.round,s.last.depth,s.last.at,s.last.imploded].join(":"):""}
 export function visibleCrew(s,me){return s.players.filter(p=>p.status==="aboard"||s.phase==="lobby"&&p.status==="ready").sort((a,b)=>a.id.localeCompare(b.id))}
 export function seatLayout(roster){
- const n=roster.length;if(!n)return [];
+ const n=roster.length;if(!n)return [];if(n===1)return [{player:roster[0],row:0,col:0,x:500,y:425,scale:2.7}];
  const cols=n<=4?n:n<=12?4:n<=32?8:n<=60?10:12,rows=Math.ceil(n/cols);
  const rowHeight=Math.min(112,322/rows),cellWidth=Math.min(176,816/cols);
  const scale=Math.min(n===1?1.65:1.25,cellWidth/74,rowHeight/100);
@@ -27,7 +28,7 @@ function text(c,t,x,y,size,color="#f4f9f1",weight=800){c.font=weight+" "+size+"p
 function gradient(c,x,y,x2,y2,stops){const g=c.createLinearGradient(x,y,x2,y2);for(const [k,v] of stops)g.addColorStop(k,v);return g}
 function poly(c,pts,fill,stroke,w=2.5){path(c,fill,stroke,w,p=>{p.moveTo(...pts[0]);for(const pt of pts.slice(1))p.lineTo(...pt);p.closePath()})}
 function animal(c,seat,t,stress,own){
- const {player:p,x,y,scale}=seat,kind=crewSpecies(p.id),suit=crewColor(p.id),blink=wrap(t+x*.037,4.6)<.1;
+ const {player:p,x,y,scale}=seat,kind=crewSpecies(p.id,p.appearance?.animal),suit=crewColor(p.id,p.appearance?.suit),blink=wrap(t+x*.037,4.6)<.1;
  const fur={otter:"#b98864",axolotl:"#f4b4c4",cat:"#f4c58c",frog:"#93c989",penguin:"#526d87",rabbit:"#ead9d1",pufferfish:"#f0ce7d",crab:"#ed8b81"}[kind],cream="#fff1cf",panic=stress>.67;
  c.save();c.translate(x,y+(Math.sin(t*2.1+x*.043)*1.6));c.scale(scale,scale);
  if(own){rr(c,-38,-63,76,92,14,"#fef1ad55","#ffe6a0",2.8)}
@@ -96,7 +97,7 @@ function pod(c,x,y,scale,color){c.save();c.translate(x,y);c.scale(scale,scale);r
 export class DiveScene{
  constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext("2d");this.motion=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches??false;this.reset()}
  reset(){this.key="";this.pods=[];this.impact=-1e9;this.me=null;this.diveKey="";this.lastDraw=0}
- receive(s,id){this.me=id;const dive=s.match+":"+s.round;if(dive!==this.diveKey){this.pods=[];this.impact=-1e9;this.diveKey=dive}const k=eventKey(s);if(k&&k!==this.key){const now=performance.now();this.pods=s.last.escaped.map((id,i)=>({start:now+(i%12)*34,x:130+(i%12)*65,color:crewColor(id),lane:Math.floor(i/12)}));if(s.last.imploded)this.impact=now}this.key=k}
+ receive(s,id){this.me=id;const dive=s.match+":"+s.round;if(dive!==this.diveKey){this.pods=[];this.impact=-1e9;this.diveKey=dive}const k=eventKey(s);if(k&&k!==this.key){const now=performance.now();this.pods=s.last.escaped.map((id,i)=>({start:now+(i%12)*34,x:130+(i%12)*65,color:crewColor(id,s.players.find(p=>p.id===id)?.appearance?.suit),lane:Math.floor(i/12)}));if(s.last.imploded)this.impact=now}this.key=k}
  draw(s,fraction){
   const canvas=this.canvas,c=this.ctx;if(!c||!canvas.clientWidth||!canvas.clientHeight)return;
   const now=performance.now();if(now-this.lastDraw<33)return;this.lastDraw=now;
@@ -105,16 +106,19 @@ export class DiveScene{
   const t=this.motion?0:now/1000,depth=s.phase==="dive"?s.depth+fraction*100:s.depth,stress=clamp((depth-120)/600),failed=!!s.last?.imploded&&s.phase!=="dive",age=(now-this.impact)/1000,lobby=canvas.id==="lobbyScene";
   const seats=seatLayout(visibleCrew(s,this.me));canvas.dataset.renderedCrewCount=String(seats.length);
   c.save();if(!this.motion&&stress>.62&&!failed)c.translate(Math.sin(t*22)*1.8,Math.cos(t*19)*1.3);cabin(c,t,depth,stress,lobby);
+  if(seats.length===1&&s.phase==="dive"){const g=c.createRadialGradient(500,315,30,500,315,410);g.addColorStop(0,"#fff2a7aa");g.addColorStop(1,"#17465766");c.fillStyle=g;c.fillRect(0,235,1000,305);}
   const byRow=new Map();for(const seat of seats){if(!byRow.has(seat.row))byRow.set(seat.row,[]);byRow.get(seat.row).push(seat)}
   for(const row of byRow.values()){
    const y=row[0].y,scale=row[0].scale;
    // Exactly one animal per occupant, with adaptive tiered seating (12 = 3 rows of 4).
    rr(c,64,y-3*scale,872,Math.max(12,23*scale),Math.min(12,8*scale),"#65aeb5","#357c91",2.5);
    rr(c,70,y-3*scale,860,Math.max(3,5*scale),3,"#a6dfd6");
-   for(const seat of row){animal(c,seat,t,stress,seat.player.id===this.me);if(seats.length<=12){const name=seat.player.id===this.me?"YOU":String(seat.player.name||"Crew").slice(0,11);text(c,name,seat.x,seat.y+30*seat.scale,12,"#285367",750)}}
+   for(const seat of row){animal(c,seat,t,stress,seat.player.id===this.me);if(seats.length<=12){const name=seat.player.id===this.me?"YOU":String(seat.player.name||"Crew").slice(0,15);text(c,name,seat.x,Math.min(521,seat.y+30*seat.scale),seats.length===1?28:12,"#285367",750)}}
    if(seats.length>12){for(const seat of row)if(seat.player.id===this.me){text(c,"YOU",seat.x,seat.y+28*seat.scale,Math.max(10,13*seat.scale),"#204c60")}}
   }
   if(!seats.length&&!failed)text(c,"Everyone made it out!",500,380,25,"#377389");
+  const words={stay:"I am staying!",escape:"Everybody out!",trust:"Trust me.",chicken:"Chicken!",cheer:"You got this!",panic:"Oh no!",laugh:"Ha ha!",respect:"Respect!"};
+  if(s.phase==="dive"&&seats.length<=12){const newest=(s.messages||[]).slice(-1)[0],seat=newest&&seats.find(v=>v.player.id===newest.player);if(seat&&words[newest.code]){const txt=words[newest.code],x=clamp(seat.x,110,890),y=Math.max(92,seat.y-66*seat.scale);rr(c,x-104,y-32,208,34,10,"#fff9e6","#477b88",2);text(c,txt,x,y-10,18,"#32566a",800)}}
   // Launches are derived from resolved escape IDs only and occur beyond the cabin window.
   c.save();c.beginPath();for(const [x,w] of [[31,268],[325,350],[701,268]])c.roundRect(x,31,w,200,35);c.clip();
   for(const p of this.pods){const a=(now-p.start)/1450;if(!this.motion&&a>=0&&a<1)pod(c,p.x+Math.sin(a*2+p.lane)*16,255-a*310-p.lane*7,seats.length>32?.42:.72,p.color)}
@@ -125,3 +129,5 @@ export class DiveScene{
   const fade=gradient(c,0,530,0,600,[[0,"#1b617700"],[1,"#123b53cc"]]);c.fillStyle=fade;c.fillRect(0,530,1000,70)
  }
 }
+
+export function drawPortrait(canvas,p){const c=canvas.getContext("2d");if(!c)return;c.setTransform(canvas.width/100,0,0,canvas.height/100,0,0);c.clearRect(0,0,100,100);rr(c,2,2,96,96,24,"#d9efe4");animal(c,{player:p,x:50,y:63,scale:.93},1,0,false)}

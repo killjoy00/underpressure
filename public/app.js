@@ -1,6 +1,9 @@
 import {DiveScene, zoneName, eventKey, crewColor, crewSpecies} from "./scene.js";
 import {LocalPractice} from "./local-practice.mjs";
 import {nativeBuild,onlineEndpoint} from "./runtime-config.js";
+import {DiveAudio} from "./audio.js";
+import {installSocial,renderSocial,resetSocial,profile} from "./social.js";
+const audio=new DiveAudio();document.addEventListener("pointerdown",()=>audio.unlock());
 const $=id=>document.getElementById(id);
 let localPractice=null;const onlineAvailable=!nativeBuild||!!onlineEndpoint;
 const scene=new DiveScene($("scene"));const lobbyScene=new DiveScene($("lobbyScene"));const preview={phase:"lobby",match:0,round:0,depth:100,players:[{id:"preview-1",name:"Fin",status:"ready"},{id:"preview-2",name:"Pip",status:"ready"},{id:"preview-3",name:"Miso",status:"ready"},{id:"preview-4",name:"Pebble",status:"ready"}]};let renderedEvent="",crewRevision="";
@@ -17,28 +20,31 @@ async function api(path,data,auth=session){
  const j=await r.json();if(!r.ok)throw Error(j.error||"Request failed");return j;
 }
 const roomPath=action=>"/api/rooms/"+session.code+"/"+action;
-function enter(s){epoch++;session=s;state=null;scene.reset();renderedEvent="";crewRevision="";seq=0;turnKey="";pending=null;if(s.local)localStorage.removeItem("up-session");else localStorage.setItem("up-session",JSON.stringify(s));$("copy").hidden=!!s.local;$("lobby").hidden=true;$("game").hidden=false;err(null);poll()}
-async function create(bots){try{enter(await api("/api/rooms",{name:$("name").value,capacity:Number($("capacity").value),bots},null))}catch(e){err(e)}}
-function practiceOffline(){localPractice=new LocalPractice({name:$("name").value,capacity:Number($("capacity").value),bots:7});enter(localPractice.session())}
+function enter(s){epoch++;session=s;state=null;scene.reset();resetSocial();renderedEvent="";crewRevision="";seq=0;turnKey="";pending=null;if(s.local)localStorage.removeItem("up-session");else localStorage.setItem("up-session",JSON.stringify(s));$("copy").hidden=!!s.local;$("lobby").hidden=true;$("game").hidden=false;err(null);poll()}
+async function create(bots){try{enter(await api("/api/rooms",{name:$("name").value,identity:profile(),capacity:Number($("capacity").value),bots},null))}catch(e){err(e)}}
+function practiceOffline(){localPractice=new LocalPractice({name:$("name").value,capacity:Number($("capacity").value),identity:profile(),bots:7});enter(localPractice.session())}
+$("quick").onclick=async()=>{try{enter(await api("/api/queue",{name:$("name").value,identity:profile(),capacity:Number($("capacity").value)},null))}catch(e){err(e)}};
 $("create").onclick=()=>create(0);$("practice").onclick=()=>nativeBuild?practiceOffline():create(7);$("offline").onclick=practiceOffline;
-$("join").onclick=async()=>{try{enter(await api("/api/rooms/"+$("code").value+"/join",{name:$("name").value},null))}catch(e){err(e)}};
-$("leave").onclick=()=>{epoch++;session=null;state=null;localPractice=null;localStorage.removeItem("up-session");$("game").hidden=true;$("lobby").hidden=false;err(null)};
+$("join").onclick=async()=>{try{enter(await api("/api/rooms/"+$("code").value+"/join",{name:$("name").value,identity:profile()},null))}catch(e){err(e)}};
+$("leave").onclick=()=>{if(session&&!session.local)api(roomPath("leave"),{}).catch(()=>{});epoch++;session=null;state=null;localPractice=null;localStorage.removeItem("up-session");$("game").hidden=true;$("lobby").hidden=false;err(null)};
 $("copy").onclick=async()=>{if(session?.local)return;const u=new URL(onlineEndpoint||location.href);u.searchParams.set("room",session.code);try{await navigator.clipboard.writeText(u.href);$("copy").textContent="Copied!"}catch{err(Error("Room code: "+session.code))}};
 $("start").onclick=async()=>{try{await api(roomPath("start"),{});poll()}catch(e){err(e)}};
+installSocial({audio,online:onlineAvailable,send:async code=>{if(!session)return;try{await api(roomPath("react"),{code});poll()}catch(e){err(e)}},identity:async value=>{try{await api(roomPath("identity"),value);poll()}catch(e){err(e)}}});
+$("gameSound").onclick=()=>{$("sound").click();$("gameSound").textContent=$("sound").textContent};$("gameHaptics").onclick=()=>{$("haptics").click();$("gameHaptics").textContent=$("haptics").textContent};
 async function choose(choice){
- if(!state||!session)return;const mine=++seq,key=turnKey,e=epoch;pending=choice;renderButtons();
+ if(!state||!session)return;audio.cue("choice");const mine=++seq,key=turnKey,e=epoch;pending=choice;renderButtons();
  try{await api(roomPath("choice"),{match:state.match,round:state.round,turn:state.turn,choice,seq:mine});if(e===epoch&&key===turnKey&&seq===mine)err(null)}
  catch(error){if(e===epoch&&key===turnKey&&seq===mine){pending=null;err(error);renderButtons()}}
 }
 $("stay").onclick=()=>choose("stay");$("escape").onclick=()=>choose("escape");
 function renderButtons(){if(!state||!session)return;const me=state.players.find(p=>p.id===session.id);const active=state.phase==="dive"&&me?.status==="aboard"&&Date.now()+offset<state.deadline;
  for(const id of ["stay","escape"]){$(id).disabled=!active;$(id).classList.toggle("selected",active&&(pending||state.ownChoice?.choice)===id)}const choice=pending||state.ownChoice?.choice;const feedback=active?(choice?(pending?"Sending":"Locked in")+": "+(choice==="stay"?"Stay aboard":"Escape")+" · change before checkpoint":"Choose now · no input defaults to escape"):state.phase==="dive"&&me?.status==="escaped"?"You are safe. Watch the remaining crew.":"";if($("choiceFeedback").textContent!==feedback)$("choiceFeedback").textContent=feedback;}
-function render(s){state=s;scene.receive(s,session.id);const key=[s.match,s.round,s.turn,s.phase].join(":");if(key!==turnKey){turnKey=key;seq=s.ownChoice?.seq||0;pending=null}
+function render(s){state=s;scene.receive(s,session.id);audio.update(s);const key=[s.match,s.round,s.turn,s.phase].join(":");if(key!==turnKey){turnKey=key;seq=s.ownChoice?.seq||0;pending=null}
  seq=Math.max(seq,s.ownChoice?.seq||0);
  if(s.ownChoice?.seq===seq)pending=null;
  const me=s.players.find(p=>p.id===session.id),aboard=s.players.filter(p=>p.status==="aboard").length;
  $("room").textContent=session.local?"OFFLINE PRACTICE":"ROOM "+session.code;$("round").textContent=s.phase==="lobby"?"READY ROOM":"DIVE "+s.round+"/"+s.rounds;$("count").textContent=s.phase==="lobby"?s.players.length+" crew":aboard+" aboard";$("total").textContent=(me?.total||0)+" points";
- $("start").hidden=s.host!==session.id||!["lobby","finished"].includes(s.phase);$("start").disabled=s.players.length<3;$("start").textContent=s.phase==="finished"?"Rematch":"Start dive";
+ $("start").hidden=s.host!==session.id||!["lobby","finished"].includes(s.phase)||s.publicRoom&&s.phase==="lobby";$("start").disabled=s.players.length<3;$("start").textContent=s.phase==="finished"?"Rematch":"Start dive";
  $("actions").hidden=s.phase!=="dive"||me?.status!=="aboard";$("soloBadge").hidden=!(s.phase==="dive"&&aboard===1);$("diveSummary").hidden=!(s.phase==="break"||s.phase==="finished"||s.phase==="dive"&&me?.status==="escaped");$("diveScore").textContent="+"+(me?.earned||0)+" pts";$("diveScoreNote").textContent=me?.status==="lost"?"Submarine imploded.":me?.status==="escaped"?"Safely banked.":"Round complete.";
  $("ocean").classList.toggle("danger",s.phase==="dive"&&s.depth>=400);$("ocean").classList.toggle("boom",!!s.last?.imploded&&s.phase!=="dive");
  $("warning").textContent=s.last?.imploded&&s.phase!=="dive"?"HULL FAILURE":s.depth>=500?"CRITICAL PRESSURE":s.depth>=300?"PRESSURE RISING":"SYSTEMS NOMINAL";$("pressureReadout").textContent=s.depth>=600?"CRUSH ZONE":s.depth>=400?"PRESSURE HIGH":s.depth>=200?"PRESSURE RISING":"PRESSURE NOMINAL";$("decisionLabel").textContent=s.phase==="break"?"NEXT DIVE":s.phase==="finished"?"EXPEDITION COMPLETE":s.phase==="lobby"?"AWAITING CREW":"NEXT CHECKPOINT";
@@ -47,14 +53,14 @@ function render(s){state=s;scene.receive(s,session.id);const key=[s.match,s.roun
  const ek=eventKey(s);if(ek!==renderedEvent){renderedEvent=ek;const banner=$("eventBanner");banner.textContent=s.last?.imploded?"HULL FAILURE":aboard===1&&s.phase==="dive"?"":s.last?.escaped.length?s.last.escaped.length+" ESCAPE"+(s.last.escaped.length===1?" POD":" PODS")+" LAUNCHED":aboard===1&&s.phase==="dive"?"LAST DIVER ABOARD":"";banner.classList.remove("reveal");void banner.offsetWidth;if(banner.textContent)banner.classList.add("reveal");}
  const leader=Math.max(0,...s.players.filter(p=>p.status!=="spectator").map(p=>p.total));
  $("status").textContent=s.phase==="lobby"?"Waiting for the crew":s.phase==="finished"?"Winners: "+s.players.filter(p=>p.total===leader&&p.status!=="spectator").map(p=>p.name).join(", "):s.phase==="break"?(s.last?.imploded?"IMPLOSION!":"All escaped!"):""+(me?.status==="aboard"?(aboard===1?"YOU ARE THE LAST ABOARD":"Will you risk the next depth?"):me?.status==="escaped"?"Safe! Watching the crew.":me?.status==="lost"?"Hull failure.":"Spectating");
- const revision=session.id+":"+s.revision+":"+s.players.length;if(crewRevision!==revision){crewRevision=revision;$("crew").replaceChildren(...[...s.players].sort((a,b)=>b.total-a.total).map(p=>{const row=document.createElement("div");row.className="crew "+p.status;const n=document.createElement("span"),v=document.createElement("b");n.textContent=p.name+(p.id===session.id?" (you)":"")+" • "+p.status;v.textContent=p.total+" pts";const avatar=document.createElement("i");avatar.className="avatar";avatar.dataset.species=crewSpecies(p.id);avatar.style.setProperty("--crew-color",crewColor(p.id));avatar.title=crewSpecies(p.id);avatar.setAttribute("aria-hidden","true");row.prepend(avatar);row.append(n,v);return row}));}
+ renderSocial(s,session.id);
  renderButtons();
 }
-async function poll(){if(!session||polling)return;polling=true;const e=epoch;try{const start=Date.now(),s=await api(roomPath("state"));if(e===epoch){offset=s.serverNow-(start+Date.now())/2;render(s)}}catch(error){if(e===epoch)err(error)}finally{polling=false}}
+async function poll(){if(!session||polling)return;polling=true;const e=epoch;try{const start=Date.now(),s=await api(roomPath("state"));if(e===epoch){offset=s.serverNow-(start+Date.now())/2;err(null);render(s)}}catch(error){if(e===epoch)err(error)}finally{polling=false}}
 setInterval(poll,400);
 function frame(){if(state){const s=state,remain=Math.max(0,s.deadline-Date.now()-offset),fraction=s.deadline>s.started?Math.max(0,Math.min(1,1-remain/(s.deadline-s.started))):0;
  $("timer").textContent=s.phase==="dive"? (remain/1000).toFixed(1)+"s":s.phase==="break"?"Next dive "+Math.ceil(remain/1000)+"s":"";
  $("progress").style.width=(fraction*100)+"%";
  $("depth").textContent=(s.phase==="dive"?Math.floor(s.depth+fraction*100):s.last?.imploded?s.last.depth+100:s.depth)+"m";
- const liveDepth=s.phase==="dive"?s.depth+fraction*100:s.last?.imploded?s.last.depth+100:s.depth;$("depthNeedle").style.setProperty("--depth-progress",String(Math.max(0,Math.min(1,(liveDepth-100)/700))));$("ocean").style.setProperty("--pressure",String(Math.max(0,Math.min(1,(s.depth-100)/600))));$("progress").classList.toggle("urgent",s.phase==="dive"&&remain<1700);scene.draw(s,fraction);renderButtons()}else if(!session)lobbyScene.draw(preview,0);requestAnimationFrame(frame)}
+ const liveDepth=s.phase==="dive"?s.depth+fraction*100:s.last?.imploded?s.last.depth+100:s.depth;$("depthNeedle").style.setProperty("--depth-progress",String(Math.max(0,Math.min(1,(liveDepth-100)/700))));$("ocean").style.setProperty("--pressure",String(Math.max(0,Math.min(1,(s.depth-100)/600))));$("progress").classList.toggle("urgent",s.phase==="dive"&&remain<1700);scene.draw(s,fraction);audio.tick(s,remain);renderButtons()}else if(!session)lobbyScene.draw(preview,0);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);if(session)enter(session);
