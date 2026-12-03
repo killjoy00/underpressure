@@ -7,7 +7,7 @@ const personalities=[{name:"Captain Clam",style:"Steady"},{name:"Pebble",style:"
 function hash(id){let n=2166136261;for(const c of String(id))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return n}
 export function appearance(id,value={}){const h=hash(id);return {animal:animals.includes(value?.animal)?value.animal:animals[(h>>>8)%animals.length],suit:suits.includes(value?.suit)?value.suit:suits[h%suits.length]}}
 export function botProfile(i){const p=personalities[(i-1)%personalities.length];return {...p,name:p.name+(i>personalities.length?" "+Math.ceil(i/personalities.length):""),appearance:{animal:animals[(i-1)%animals.length],suit:suits[(i-1)%suits.length]}}}
-function resetStats(p){p.total=0;p.earned=0;p.deepest=0;p.early=0;p.implosions=0;p.soloEscapes=0;p.status="ready";p.previousRank=null;p.rank=null}
+function resetStats(p){p.total=0;p.earned=0;p.deepest=0;p.early=0;p.implosions=0;p.soloEscapes=0;p.status="ready";p.previousRank=null;p.rank=null;p.dives=[]}
 export function standings(players){const sorted=[...players].filter(p=>p.status!=="spectator").sort((a,b)=>b.total-a.total||a.id.localeCompare(b.id));return sorted.map((p,i)=>({id:p.id,rank:i&&p.total===sorted[i-1].total?sorted.findIndex(q=>q.total===p.total)+1:i+1}))}
 export class Match{
  constructor({capacity=100,turnMs=6500,breakMs=4000,rounds=6,random=Math.random,publicRoom=false}={}){
@@ -36,7 +36,7 @@ export class Match{
   if(id!==this.host||!["lobby","finished"].includes(this.phase))throw Error("Only the host can start or rematch");
   for(const [key,p] of this.players)if(p.departed||!p.connected&&!p.bot)this.players.delete(key);
   if(this.players.size<3)throw Error("At least 3 crew members required");
-  this.match++;this.round=0;this.queueDeadline=0;this.messages=[];this.lastReaction.clear();
+  this.match++;this.matchStarted=now;this.round=0;this.queueDeadline=0;this.messages=[];this.lastReaction.clear();
   for(const p of this.players.values())resetStats(p);
   this.begin(now);
  }
@@ -77,18 +77,18 @@ export class Match{
   if(this.phase!=="dive"||now<this.deadline)return false;
   const escaped=[],lost=[];
   for(const p of this.players.values())if(p.status==="aboard"&&(this.choices.get(p.id)?.choice??"escape")==="escape"){
-   p.status="escaped";p.earned=points[this.turn];p.total+=p.earned;p.deepest=Math.max(p.deepest,(this.turn+1)*100);if(this.turn===0)p.early++;
+   p.status="escaped";p.earned=points[this.turn];p.total+=p.earned;p.deepest=Math.max(p.deepest,(this.turn+1)*100);if(this.turn===0)p.early++;p.dives.push({round:this.round,depth:(this.turn+1)*100,points:p.earned,outcome:"escaped",solo:this.solo===p.id});
    if(this.solo===p.id){p.soloEscapes++;this.soloOutcome={id:p.id,escaped:true,points:p.earned,depth:(this.turn+1)*100};}
    escaped.push(p.id);
   }
   const aboard=[...this.players.values()].filter(p=>p.status==="aboard");
   const failed=aboard.length>0&&this.turn+1===this.failure;
-  if(failed)for(const p of aboard){p.status="lost";p.implosions++;lost.push(p.id);if(this.solo===p.id)this.soloOutcome={id:p.id,escaped:false,points:0,depth:(this.turn+2)*100};}
+  if(failed)for(const p of aboard){p.status="lost";p.implosions++;p.dives.push({round:this.round,depth:(this.turn+2)*100,points:0,outcome:"lost",solo:this.solo===p.id});lost.push(p.id);if(this.solo===p.id)this.soloOutcome={id:p.id,escaped:false,points:0,depth:(this.turn+2)*100};}
   this.last={depth:(this.turn+1)*100,escaped,lost,imploded:failed,at:now};
   this.choices.clear();for(const r of standings(this.players.values()))this.players.get(r.id).rank=r.rank;
   if(failed||!aboard.length){this.phase=this.round===this.rounds?"finished":"break";this.started=now;this.deadline=this.phase==="break"?now+this.breakMs:0;this.revision++;}
   else{this.turn++;if(aboard.length===1)this.solo=aboard[0].id;this.open(now);}
   return true;
  }
- snapshot(id,now){return {serverNow:now,capacity:this.capacity,publicRoom:this.publicRoom,queueDeadline:this.queueDeadline,host:this.host,phase:this.phase,match:this.match,round:this.round,rounds:this.rounds,turn:this.turn,depth:(this.turn+1)*100,points:points[this.turn],nextPoints:points[this.turn+1]??null,started:this.started,deadline:this.deadline,revision:this.revision,last:this.last,solo:this.solo,soloOutcome:this.soloOutcome,messages:this.messages.filter(m=>now-m.at<=12000),players:[...this.players.values()].map(p=>({...p,appearance:{...p.appearance}})),ownChoice:this.choices.get(id)??null}}
+ snapshot(id,now){return {serverNow:now,capacity:this.capacity,publicRoom:this.publicRoom,queueDeadline:this.queueDeadline,host:this.host,phase:this.phase,match:this.match,matchStarted:this.matchStarted??0,round:this.round,rounds:this.rounds,turn:this.turn,depth:(this.turn+1)*100,points:points[this.turn],nextPoints:points[this.turn+1]??null,started:this.started,deadline:this.deadline,revision:this.revision,last:this.last,solo:this.solo,soloOutcome:this.soloOutcome,messages:this.messages.filter(m=>now-m.at<=12000),players:[...this.players.values()].map(p=>({...p,appearance:{...p.appearance},dives:p.dives.map(d=>({...d}))})),ownChoice:this.choices.get(id)??null}}
 }

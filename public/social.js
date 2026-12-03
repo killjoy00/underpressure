@@ -8,7 +8,7 @@ export function installSocial({audio,send,identity,online}){
  for(const [a,b] of [["animal","suit"],["gameAnimal","gameSuit"]]){for(const v of animals)$(a).append(new Option(cap(v),v));for(const v of suits)$(b).append(new Option(cap(v),v))}
  let saved={};try{saved=JSON.parse(localStorage.getItem("up-profile")||"{}")}catch{}if(saved.name)$("name").value=saved.name;if(animals.includes(saved.animal))$("animal").value=saved.animal;if(suits.includes(saved.suit))$("suit").value=saved.suit;
  const update=()=>{localStorage.setItem("up-profile",JSON.stringify({name:$("name").value,...profile()}));drawPortrait($("profilePortrait"),{id:"preview",appearance:profile()})};for(const id of ["animal","suit","name"])$(id).addEventListener("input",update);update();
- $("saveIdentity").onclick=()=>identity({animal:$("gameAnimal").value,suit:$("gameSuit").value});
+ $("saveIdentity").onclick=async()=>{const look={animal:$("gameAnimal").value,suit:$("gameSuit").value};await identity(look);$("animal").value=look.animal;$("suit").value=look.suit;update()};
  $("quick").disabled=!online;
  const settings=()=>{$("sound").textContent=audio.muted?"Sound off":"Sound on";$("haptics").textContent=audio.haptics?"Vibration on":"Vibration off"};
  $("sound").onclick=()=>{audio.mute();settings()};$("haptics").onclick=()=>{audio.vibration();settings()};settings();
