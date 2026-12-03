@@ -179,3 +179,6 @@ Owner feedback: remove audio clutter. Use a sparse monophonic fingerstyle guitar
 Keep all rules and quiet acoustic audio unchanged. A personal score ticket beside the decision area shows actual banked depth, earned base and bonus points, and an explicit zero outcome preserving earlier scores. Display resolved escape names/count and lost count without any pre-lock information; label the amount at risk on Stay. Respect reduced motion.
 
 Smooth seating transitions as the crew shrinks; one animal per occupant throughout. Decorate the rescue party with bright pennants and floating cushions and show six rescued divers at a time, with full rescued roster and page controls still available. No new audio layers.
+
+### Playable first dive
+The optional first dive uses an isolated one-round Match engine with Pebble and Fin: first launch at 100m, safe crossings at 100 and 200m, scripted collapse crossing from 300m. The player retains full secret-choice and timeout behavior, receives guided prompts for stay, escape, risk, bonuses and the rescue pod party; the route is explicitly training-only and never contributes to records or unlocks. Completing or replaying training does not modify competitive state, probabilities or timing.
