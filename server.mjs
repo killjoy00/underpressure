@@ -15,7 +15,7 @@ function makeRoom(capacity,publicRoom=false){if(rooms.size>=limit)throw Error("S
 function capacityOf(v){return [12,32,100].includes(v)?v:12}
 function auth(req,code){
  const room=rooms.get(code),key=(req.headers.authorization||"").replace(/^Bearer /,""),id=room?.tokens.get(key);
- if(!room||!id)throw Error("Room or session not found");room.touched=now();room.seen.set(id,now());room.game.connected(id,true);return {room,id,key};
+ if(!room||!id||!room.game.players.has(id))throw Error("Room or session not found");room.touched=now();room.seen.set(id,now());room.game.connected(id,true);return {room,id,key};
 }
 const staticFiles={"/":["index.html","text/html"],"/app.js":["app.js","text/javascript"],"/style.css":["style.css","text/css"],"/scene.js":["scene.js","text/javascript"],"/local-practice.mjs":["local-practice.mjs","text/javascript"],"/runtime-config.js":["runtime-config.js","text/javascript"],"/social.js":["social.js","text/javascript"],"/audio.js":["audio.js","text/javascript"]};
 // Only explicit native WebView origins may call the API cross-origin.

@@ -28,6 +28,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: android-actions/setup-android@v3
       - run: npm install --no-audit --no-fund
       - run: npm run native:android
       - run: node scripts/brand-native.mjs android

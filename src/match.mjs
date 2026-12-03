@@ -20,7 +20,7 @@ export class Match{
   this.players.set(id,p);if(!this.host&&!bot)this.host=id;this.revision++;return p;
  }
  setIdentity(id,identity){const p=this.players.get(id);if(!p||!["lobby","finished"].includes(this.phase))throw Error("Choose your animal before the dive");p.appearance=appearance(id,identity);this.revision++;return p.appearance}
- connected(id,value){const p=this.players.get(id);if(p&&p.connected!==value){p.connected=value;this.revision++}}
+ connected(id,value){const p=this.players.get(id);if(!p||p.departed)return;if(p.connected!==value){p.connected=value;this.revision++;if(!value&&this.host===id){const replacement=[...this.players.values()].find(q=>!q.bot&&!q.departed&&q.connected);if(replacement)this.host=replacement.id}else if(value&&!this.host&&!p.bot)this.host=id}}
  leave(id){const p=this.players.get(id);if(!p)return;
   p.departed=true;p.connected=false;this.choices.delete(id);
   if(["lobby","finished"].includes(this.phase))this.players.delete(id);
@@ -43,7 +43,7 @@ export class Match{
  begin(now){
   this.round++;this.turn=0;this.phase="dive";this.last=null;this.solo=null;this.soloOutcome=null;
   this.failure=hazards.findIndex(h=>this.random()<h)+1||points.length;
-  for(const p of this.players.values())if(p.status!=="spectator"){p.status="aboard";p.earned=0;p.previousRank=p.rank;}
+  for(const p of this.players.values())if(p.status!=="spectator"){p.status=p.departed?"left":"aboard";p.earned=0;p.previousRank=p.rank;}
   this.open(now);
  }
  open(now){
