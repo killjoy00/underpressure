@@ -11,6 +11,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - name: 100-session HTTP load test
+        run: node scripts/load-100.mjs
       - run: node --check server.mjs && node --check public/app.js && node --check public/scene.js
       - run: |
           node server.mjs &
