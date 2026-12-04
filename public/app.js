@@ -106,8 +106,8 @@ function render(s){state=s;scene.receive(s,session.id);audio.update(s,session.id
  renderSocial(s,session.id);renderLounge(s);renderDiveDeck(s,session.id,scene);if(!session.tutorial){recordMatch(s,session);renderVictory(s,session.id)}else{$("results").hidden=true;resetVictory()}renderTutorial(s,me);
  renderButtons();
 }
-async function poll(){if(!session||polling)return;polling=true;const e=epoch;try{const start=Date.now(),s=await api(roomPath("state"));if(e===epoch){offset=s.serverNow-(start+Date.now())/2;err(null);render(s)}}catch(error){if(e===epoch){if(error.message==="Room or session not found"){epoch++;session=null;state=null;localStorage.removeItem("up-session");$("game").hidden=true;$("lobby").hidden=false;err(Error("That room has closed. Join another crew."))}else err(Error("Reconnecting… "+error.message))}}finally{polling=false}}
-setInterval(poll,400);
+async function poll(){if(!session||polling)return;polling=true;const e=epoch;try{const start=Date.now(),s=await api(roomPath("state")+(!session.local&&state&&onlineEndpoint?"?since="+state.revision:""));if(e===epoch){offset=s.serverNow-(start+Date.now())/2;err(null);if(s.unchanged&&state){if(JSON.stringify(state.ownChoice)!==JSON.stringify(s.ownChoice)){render({...state,serverNow:s.serverNow,ownChoice:s.ownChoice})}}else render(s)}}catch(error){if(e===epoch){if(error.message==="Room or session not found"){epoch++;session=null;state=null;localStorage.removeItem("up-session");$("game").hidden=true;$("lobby").hidden=false;err(Error("That room has closed. Join another crew."))}else err(Error("Reconnecting… "+error.message))}}finally{polling=false}}
+setInterval(poll,onlineEndpoint?850:400);
 function frame(){if(state){const s=state,remain=Math.max(0,s.deadline-Date.now()-offset),fraction=s.deadline>s.started?Math.max(0,Math.min(1,1-remain/(s.deadline-s.started))):0;
  $("timer").textContent=s.phase==="dive"? (remain/1000).toFixed(1)+"s":s.phase==="break"?"Next dive "+Math.ceil(remain/1000)+"s":s.phase==="lobby"&&s.queueDeadline?"Starts in "+Math.max(0,Math.ceil((s.queueDeadline-Date.now()-offset)/1000))+"s":"";
  $("progress").style.width=(fraction*100)+"%";

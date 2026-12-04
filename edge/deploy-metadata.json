@@ -1,0 +1,37 @@
+{
+  "main_module": "edge/worker.mjs",
+  "compatibility_date": "2026-12-04",
+  "bindings": [
+    {
+      "type": "durable_object_namespace",
+      "name": "ROOMS",
+      "class_name": "DiveRoom"
+    },
+    {
+      "type": "durable_object_namespace",
+      "name": "DIRECTORY",
+      "class_name": "QueueDirectory"
+    }
+  ],
+  "migrations": {
+    "new_tag": "v1",
+    "new_sqlite_classes": [
+      "DiveRoom",
+      "QueueDirectory"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.01,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+      "head_sampling_rate": 0.01
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    },
+    "redact_query_string": true
+  }
+}

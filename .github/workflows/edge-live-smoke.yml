@@ -1,0 +1,24 @@
+name: Deep Trouble HTTPS multiplayer smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["edge/live-release.json"]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify exact edge deployment and three independent clients
+        run: |
+          set -euo pipefail
+          export GAME_API_URL="$(jq -er .origin edge/live-release.json)"
+          export EXPECTED_SHA="$(jq -er .source_sha edge/live-release.json)"
+          test "$GAME_API_URL" = "https://deep-trouble-multiplayer.killjoy00.workers.dev"
+          node scripts/edge-live-smoke.mjs
