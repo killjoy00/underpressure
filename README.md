@@ -22,7 +22,7 @@ Select an animal and suit, find a public room or create a private room, and play
 
 ## Expedition log and rescue deck
 
-Six cosmetic excursion backdrops, reactive animal animation, a rescue deck that tracks escaped players and lets spectators spotlight the remaining crew, and a per-dive scorecard. The logbook records up to 100 completed matches on this device with practice/online filters and cosmetic milestones. These records do not affect competition. Player appearance remains selectable and the cabin always renders the actual active roster.
+Six cosmetic excursion backdrops, reactive animal animation, a rescue deck that tracks escaped players and lets spectators spotlight the remaining crew, and a per-dive scorecard. The device-local logbook preserves cumulative lifetime statistics separately from its 100 recent match cards and tracks duplicate receipts. It migrates retained v1 history, preserves practice/online filters and cosmetic milestones, and cannot reconstruct records previously discarded. Each dive now recognizes its actual round winner (including ties), rather than the cumulative leader. These records do not affect competition. Player appearance remains selectable and the cabin always renders the actual active roster.
 
 ## Wardrobe and presentation
 
