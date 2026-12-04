@@ -1,14 +1,14 @@
 // Original illustrated animal crew and rounded panoramic cabin. All crew figures come from public player IDs.
-const COLORS=["#f2ae62","#61bdaf","#e77f88","#a394d4","#71b6dd","#eca1b9","#92bf7d","#f3d47b","#526d92","#efb79a","#9972a5","#b7dce1"];
-export const species=["otter","axolotl","cat","frog","penguin","rabbit","pufferfish","crab","seal","shark","turtle","octopus"];
+const COLORS=["#f2ae62","#61bdaf","#e77f88","#a394d4","#71b6dd","#eca1b9","#92bf7d","#f3d47b","#526d92","#efb79a","#9972a5","#b7dce1","#e8b53c","#2f4880"];
+export const species=["otter","axolotl","cat","frog","penguin","rabbit","pufferfish","crab","seal","shark","turtle","octopus","golden_otter","moon_axolotl"];
 const INK="#294552";
 // Individual species silhouettes shared by the cabin, portraits and wardrobe.
 const HEADS={otter:[29,24],axolotl:[33,22],cat:[28,26],frog:[33,21],penguin:[25,29],rabbit:[26,28],pufferfish:[32,29],crab:[34,20],seal:[30,27],shark:[33,23],turtle:[28,25],octopus:[32,30]};
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),wrap=(v,m)=>((v%m)+m)%m,TAU=Math.PI*2;
 function hash(id){let n=2166136261;for(const ch of String(id)){n=Math.imul(n^ch.charCodeAt(0),16777619)>>>0}return n;}
-const suitNames=["sunshine","mint","coral","lavender","sky","rose","lime","lemon","navy","peach","plum","ice"];
-export function crewColor(id,chosen){const i=suitNames.indexOf(chosen);return COLORS[i>=0?i:hash(id)%COLORS.length]}
-export function crewSpecies(id,chosen){return species.includes(chosen)?chosen:species[(hash(id)>>>8)%species.length]}
+const suitNames=["sunshine","mint","coral","lavender","sky","rose","lime","lemon","navy","peach","plum","ice","treasure","midnight"];
+export function crewColor(id,chosen){const i=suitNames.indexOf(chosen);return COLORS[i>=0?i:hash(id)%12]}
+export function crewSpecies(id,chosen){return species.includes(chosen)?chosen:species[(hash(id)>>>8)%12]}
 export function hullStage(depth){return depth>=650?4:depth>=500?3:depth>=350?2:depth>=200?1:0}
 export const hullLabels=["Shipshape","Little rattles","Leaky seams","Hold together!","Oh, barnacles!"];
 export function zoneName(d){return d>=600?"Crush zone":d>=400?"Midnight zone":d>=200?"Twilight zone":"Sunlit waters"}
@@ -42,11 +42,13 @@ function accessory(c,style,suit,kind,t){
  if(style==="crown"){poly(c,[[-20,top+4],[-24,top-14],[-10,top-5],[0,top-21],[10,top-5],[24,top-14],[20,top+4]],"#f3d07a",INK,2.1);oval(c,0,top-3,4,4,"#81b6ce",INK,1)}
  if(style==="snorkel"){path(c,null,INK,7,p=>{p.moveTo(24,-13);p.lineTo(33,-13);p.lineTo(33,top-19)});path(c,null,suit,4,p=>{p.moveTo(24,-13);p.lineTo(33,-13);p.lineTo(33,top-19)});rr(c,29,top-23,8,6,2,"#fff3c6",INK,1.5)}
  if(style==="flower"){for(let i=0;i<5;i++){const a=i*TAU/5;oval(c,23+Math.cos(a)*7,top+Math.sin(a)*7,5,5,"#fff1cf",INK,1.3)}oval(c,23,top,5,5,"#eab66a",INK,1.4)}
+ if(style==="pearl"){rr(c,-21,top-1,42,7,4,"#8bc5ca",INK,1.6);for(let i=-2;i<=2;i++)oval(c,i*8,top-4-(2-Math.abs(i))*3,4.4,4.4,"#fff2d9",INK,1.1)}
+ if(style==="lantern"){rr(c,21,top-7,10,14,4,"#294552",INK,1.5);oval(c,26,top+7,7,9,"#9bf1df","#427c87",2);oval(c,26,top+6,4,5,"#edfff0")}
  if(style==="headphones"){path(c,null,INK,7,p=>p.arc(0,top+10,26,Math.PI,TAU));path(c,null,suit,4,p=>p.arc(0,top+10,26,Math.PI,TAU));for(const side of [-1,1])rr(c,side*26-5,top+2,10,17,4,suit,INK,2)}
 }
 function animal(c,seat,t,stress,own,emotion="",focus=false){
- const {player:p,x,y,scale}=seat,kind=crewSpecies(p.id,p.appearance?.animal),suit=crewColor(p.id,p.appearance?.suit),blink=wrap(t+x*.037,4.6)<.1;
- const fur={otter:"#b98864",axolotl:"#f4b4c4",cat:"#f4c58c",frog:"#93c989",penguin:"#526d87",rabbit:"#ead9d1",pufferfish:"#f0ce7d",crab:"#ed8b81",seal:"#9aafb7",shark:"#85a9c6",turtle:"#7db399",octopus:"#ce9dcc"}[kind],cream="#fff1cf",panic=stress>.67||emotion==="panic",happy=["cheer","laugh","respect","heart","dance","wave"].includes(emotion),defiant=["stay","trust","chicken","salute","flex"].includes(emotion),pulse=happy?Math.abs(Math.sin(t*(emotion==="dance"?11:8)+x*.02))*(emotion==="dance"?8:4):0;
+ const {player:p,x,y,scale}=seat,variant=crewSpecies(p.id,p.appearance?.animal),kind=variant==="golden_otter"?"otter":variant==="moon_axolotl"?"axolotl":variant,suit=crewColor(p.id,p.appearance?.suit),blink=wrap(t+x*.037,4.6)<.1;
+ const fur=variant==="golden_otter"?"#dda93d":variant==="moon_axolotl"?"#99b9e3":{otter:"#b98864",axolotl:"#f4b4c4",cat:"#f4c58c",frog:"#93c989",penguin:"#526d87",rabbit:"#ead9d1",pufferfish:"#f0ce7d",crab:"#ed8b81",seal:"#9aafb7",shark:"#85a9c6",turtle:"#7db399",octopus:"#ce9dcc"}[kind],cream="#fff1cf",panic=stress>.67||emotion==="panic",happy=["cheer","laugh","respect","heart","dance","wave"].includes(emotion),defiant=["stay","trust","chicken","salute","flex"].includes(emotion),pulse=happy?Math.abs(Math.sin(t*(emotion==="dance"?11:8)+x*.02))*(emotion==="dance"?8:4):0;
  c.save();c.translate(x,y+(Math.sin(t*(panic?7:2.1)+x*.043)*(panic?2.4:1.6))-pulse);c.rotate(emotion==="dance"?Math.sin(t*9)*.19:emotion==="facepalm"?-.13:emotion==="yawn"?.08:defiant?Math.sin(t*2.8+x*.02)*.04:panic?Math.sin(t*13)*.025:0);c.scale(scale,scale);
  if(focus){oval(c,0,-9,42,48,"#fbe5a755","#f6d37b",2.6)}
  if(own){rr(c,-38,-63,76,92,14,"#fef1ad55","#ffe6a0",2.8)}
@@ -262,9 +264,11 @@ function pod(c,x,y,scale,color,style="classic",player=null,age=0){
  c.save();c.translate(x,y);c.scale(scale,scale);
  if(style==="bubble"){oval(c,0,-2,22,25,color+"aa",INK,2.5);oval(c,0,-2,18,20,"#c5ececcc",INK,1.5);path(c,null,"#f7fff6",3,p=>p.arc(0,-3,15,Math.PI,Math.PI*1.48));rr(c,-14,18,28,7,3,color,INK,2)}
  else if(style==="rocket"){path(c,color,INK,2.8,p=>{p.moveTo(0,-35);p.quadraticCurveTo(20,-19,17,12);p.lineTo(10,24);p.lineTo(-10,24);p.lineTo(-17,12);p.quadraticCurveTo(-20,-19,0,-35);p.closePath()});for(const s of [-1,1])poly(c,[[s*11,3],[s*24,23],[s*8,19]],"#efaa7a",INK);oval(c,0,-8,11,12,"#b7e4e1",INK,2);rr(c,-9,19,18,6,2,"#5f8c9b",INK,1.7)}
+ else if(style==="shell"){path(c,"#efbfa1",INK,2.4,p=>{p.moveTo(0,25);p.bezierCurveTo(-43,3,-31,-28,0,-29);p.bezierCurveTo(31,-28,43,3,0,25);p.closePath()});for(let i=-2;i<=2;i++)path(c,null,color,2.5,p=>{p.moveTo(0,23);p.quadraticCurveTo(i*10,0,i*10,-24)});oval(c,0,-7,12,13,"#bce5df",INK,2)}
+ else if(style==="jelly"){oval(c,0,-1,17,21,color,INK,2);for(let i=-2;i<=2;i++)path(c,null,"#adbedf",4,p=>{p.moveTo(i*6,15);p.quadraticCurveTo(i*8+Math.sin(age*4+i)*5,26,i*7,31)});path(c,"#b89fe4",INK,2.4,p=>{p.moveTo(-24,-4);p.bezierCurveTo(-25,-35,25,-35,24,-4);p.quadraticCurveTo(0,8,-24,-4);p.closePath()});oval(c,0,-7,10,10,"#bce5df",INK,2)}
  else if(style==="teacup"){path(c,color,INK,2.6,p=>{p.moveTo(-22,-13);p.lineTo(22,-13);p.quadraticCurveTo(18,20,0,20);p.quadraticCurveTo(-18,20,-22,-13);p.closePath()});oval(c,26,0,8,10,null,INK,5);oval(c,26,0,8,10,null,color,3);oval(c,0,-13,23,6,"#f8e9c4",INK,2);oval(c,0,-17,13,15,"#bce5df",INK,2);rr(c,-24,18,48,7,3,"#eedac2",INK,2)}
  else{rr(c,-15,-26,30,48,14,color,INK,2.6);oval(c,0,-9,10,11,"#a6e0df",INK,2);poly(c,[[-15,12],[-21,24],[-9,20]],color,INK);poly(c,[[15,12],[21,24],[9,20]],color,INK)}
- if(player){const kind=crewSpecies(player.id,player.appearance?.animal);const fur={otter:"#b98864",axolotl:"#f4b4c4",cat:"#f4c58c",frog:"#93c989",penguin:"#526d87",rabbit:"#ead9d1",pufferfish:"#f0ce7d",crab:"#ed8b81",seal:"#9aafb7",shark:"#85a9c6",turtle:"#7db399",octopus:"#ce9dcc"}[kind];const yy=style==="teacup"?-17:-7;oval(c,0,yy,7,7,fur,INK,1);for(const x of [-2.5,2.5])oval(c,x,yy-1,1.1,1.3,INK);path(c,null,INK,1,p=>p.arc(0,yy+1,2,0,Math.PI))}
+ if(player){const kind=crewSpecies(player.id,player.appearance?.animal);const fur={golden_otter:"#dda93d",moon_axolotl:"#99b9e3",otter:"#b98864",axolotl:"#f4b4c4",cat:"#f4c58c",frog:"#93c989",penguin:"#526d87",rabbit:"#ead9d1",pufferfish:"#f0ce7d",crab:"#ed8b81",seal:"#9aafb7",shark:"#85a9c6",turtle:"#7db399",octopus:"#ce9dcc"}[kind];const yy=style==="teacup"?-17:-7;oval(c,0,yy,7,7,fur,INK,1);for(const x of [-2.5,2.5])oval(c,x,yy-1,1.1,1.3,INK);path(c,null,INK,1,p=>p.arc(0,yy+1,2,0,Math.PI))}
  for(let i=0;i<5;i++){const k=wrap(age*3+i*.19,1);oval(c,Math.sin(k*6+i)*6,27+k*35,2+k*3,2+k*3,null,"#e3f9f5bb",1.4)}
  c.restore()
 }

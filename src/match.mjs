@@ -5,16 +5,16 @@ export const hazards=[0,.05,.1,.25,.4,.6,.6];
 export const pointsAt=turn=>(turn+1)*(turn+2)/2;
 export const hazardAt=(turn,fragility=1)=>hazards[Math.min(turn,hazards.length-1)]*fragility;
 export const escapeBonuses=Object.freeze({closeCall:2,soloLaunch:1});
-export const animals=["otter","axolotl","cat","frog","penguin","rabbit","pufferfish","crab","seal","shark","turtle","octopus"];
-export const suits=["sunshine","mint","coral","lavender","sky","rose","lime","lemon","navy","peach","plum","ice"];
-export const accessories=["none","captain","beanie","bow","crown","snorkel","flower","headphones"];
-export const podStyles=["classic","bubble","rocket","teacup"];
+export const animals=["otter","axolotl","cat","frog","penguin","rabbit","pufferfish","crab","seal","shark","turtle","octopus","golden_otter","moon_axolotl"];
+export const suits=["sunshine","mint","coral","lavender","sky","rose","lime","lemon","navy","peach","plum","ice","treasure","midnight"];
+export const accessories=["none","captain","beanie","bow","crown","snorkel","flower","headphones","pearl","lantern"];
+export const podStyles=["classic","bubble","rocket","teacup","shell","jelly"];
 export const emotes=Object.freeze({wave:"Wave",dance:"Dance",salute:"Salute",facepalm:"Facepalm",heart:"Heart",cry:"Cry",flex:"Flex",yawn:"Yawn"});
 export const reactions=Object.freeze({stay:"I'm staying!",escape:"Everybody out!",trust:"Trust me.",chicken:"Chicken!",cheer:"You got this!",panic:"Oh no!",laugh:"Ha ha!",respect:"Respect!",...emotes});
 const personalities=[{name:"Captain Clam",style:"Steady"},{name:"Pebble",style:"Cautious"},{name:"Fin",style:"Daredevil"},{name:"Miso",style:"Sneaky"},{name:"Bubbles",style:"Cheerleader"},{name:"Waffles",style:"Reckless"},{name:"Pip",style:"Careful"}];
 function hash(id){let n=2166136261;for(const c of String(id))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return n}
-export function appearance(id,value={}){const h=hash(id);return {animal:animals.includes(value?.animal)?value.animal:animals[(h>>>8)%animals.length],suit:suits.includes(value?.suit)?value.suit:suits[h%suits.length],accessory:accessories.includes(value?.accessory)?value.accessory:"none",pod:podStyles.includes(value?.pod)?value.pod:"classic"}}
-export function botProfile(i){const p=personalities[(i-1)%personalities.length];return {...p,name:p.name+(i>personalities.length?" "+Math.ceil(i/personalities.length):""),appearance:{animal:animals[(i-1)%animals.length],suit:suits[(i-1)%suits.length],accessory:accessories[i%accessories.length],pod:podStyles[(i-1)%podStyles.length]}}}
+export function appearance(id,value={}){const h=hash(id);return {animal:animals.includes(value?.animal)?value.animal:animals[(h>>>8)%12],suit:suits.includes(value?.suit)?value.suit:suits[h%12],accessory:accessories.includes(value?.accessory)?value.accessory:"none",pod:podStyles.includes(value?.pod)?value.pod:"classic"}}
+export function botProfile(i){const p=personalities[(i-1)%personalities.length];return {...p,name:p.name+(i>personalities.length?" "+Math.ceil(i/personalities.length):""),appearance:{animal:animals[(i-1)%12],suit:suits[(i-1)%12],accessory:accessories[i%8],pod:podStyles[(i-1)%4]}}}
 function resetStats(p){p.total=0;p.earned=0;p.deepest=0;p.early=0;p.implosions=0;p.soloEscapes=0;p.closeCalls=0;p.soloLaunches=0;p.basePoints=0;p.closeCallBonus=0;p.soloLaunchBonus=0;p.status="ready";p.previousRank=null;p.rank=null;p.dives=[]}
 export function standings(players){const sorted=[...players].filter(p=>p.status!=="spectator").sort((a,b)=>b.total-a.total||a.id.localeCompare(b.id));return sorted.map((p,i)=>({id:p.id,rank:i&&p.total===sorted[i-1].total?sorted.findIndex(q=>q.total===p.total)+1:i+1}))}
 export class Match{

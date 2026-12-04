@@ -35,3 +35,6 @@ Every dive now privately samples hull fragility (65–135% of baseline risk). So
 Audio revision: six actual CC0 acoustic instrument recordings (locally bundled MP3s) and four short original foley WAVs; no recurring air/surf/splash textures. See public/sounds/CREDITS.md. The storybook cabin has warmer trim, padded seat details and more luminous layered ocean art. The underlying game is unchanged.
 
 Quiet mix: single-line guitar, longer rests, no accompaniment or reaction sounds. At most one outcome cue per resolution, with music yielding to important effects. No gameplay changes.
+
+### Earned cosmetics
+The standalone locker mirrors the eight new Roblox earned looks and five milestone titles. Original options are unchanged and remain free. Standalone progress is device-local; earned cosmetics are not authenticated online claims or shared with Roblox. On migration from existing lifetime storage, newly tracked Close Call and Solo Launch counters are recovered from retained recent records only; older discarded records are unavailable. Practice and online are labeled separately; the midnight suit requires online expeditions. No scoring, timers or risk changes.

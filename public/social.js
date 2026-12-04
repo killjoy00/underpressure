@@ -1,25 +1,28 @@
 import {animals,suits,accessories,podStyles,reactions,emotes} from "./match.mjs";
 import {drawPortrait,drawPodPortrait,crewColor} from "./scene.js";
 import {roundRanked,roundWinners} from "./round-awards.js";
-const $=id=>document.getElementById(id),cap=x=>x?x[0].toUpperCase()+x.slice(1):"";
+import {getStats} from "./logbook.js";
+import {allowed,requirement} from "./cosmetics.js";
+const career=()=>({...getStats("all"),online:getStats("online").matches});
+const $=id=>document.getElementById(id),cap=x=>x?x.replaceAll("_"," ").replace(/(^| )\w/g,c=>c.toUpperCase()):"";
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function portrait(p,size){const c=el("canvas","animal-portrait");c.width=c.height=size*2;c.style.width=c.style.height=size+"px";drawPortrait(c,p);return c}
 const fields={animal:"animal",suit:"suit",accessory:"accessory",pod:"podStyle"},gameFields={animal:"gameAnimal",suit:"gameSuit",accessory:"gameAccessory",pod:"gamePod"};
 const choices={animal:animals,suit:suits,accessory:accessories,pod:podStyles};
 const defaults={animal:"otter",suit:"sunshine",accessory:"none",pod:"classic"};
 const lookFrom=map=>Object.fromEntries(Object.entries(map).map(([k,id])=>[k,$(id).value||defaults[k]]));
-function setLook(map,value){for(const [k,id] of Object.entries(map))$(id).value=choices[k].includes(value?.[k])?value[k]:defaults[k]}
+function setLook(map,value){for(const [k,id] of Object.entries(map))$(id).value=choices[k].includes(value?.[k])&&allowed(career(),k,value[k])?value[k]:defaults[k]}
 export const profile=()=>lookFrom(fields);
 function installWardrobe(update,identity){
  const dlg=$("wardrobe"),tabs=[...dlg.querySelectorAll("[data-tab]")];let tab="animal",draft={...defaults},scope="lobby";
  const descriptions={otter:"Always up for a dive",axolotl:"Tiny gills, big plans",cat:"Nine lives? Not in this sub.",frog:"Hops into trouble",penguin:"Cool under pressure",rabbit:"Fast on the escape button",pufferfish:"Pressure is personal",crab:"A little snappy",seal:"Slick escape artist",shark:"All smiles, no guarantees",turtle:"Slow and steady-ish",octopus:"Eight arms, one decision"};
- const updatePreview=()=>{const q={id:"wardrobe",appearance:draft};drawPortrait($("wardrobePortrait"),q);drawPodPortrait($("wardrobePod"),q);$("wardrobeName").textContent=cap(draft.animal)+" · "+cap(draft.suit);$("wardrobeDescription").textContent=descriptions[draft.animal]};
- function render(){updatePreview();for(const b of tabs)b.setAttribute("aria-selected",String(b.dataset.tab===tab));const nodes=choices[tab].map(value=>{const b=el("button","wardrobe-option"+(draft[tab]===value?" selected-look":""));b.type="button";b.setAttribute("aria-pressed",String(draft[tab]===value));const look={...draft,[tab]:value};if(tab==="suit"){const sw=el("div","suit-swatch");sw.style.background=crewColor("wardrobe",value);b.append(sw)}else{const c=el("canvas","wardrobe-thumb");c.width=c.height=128;(tab==="pod"?drawPodPortrait:drawPortrait)(c,{id:"wardrobe",appearance:look});b.append(c)}b.append(el("span","",cap(value)));b.onclick=()=>{draft=look;render()};return b});$("wardrobeOptions").replaceChildren(...nodes);$("wardrobeOptions").dataset.tab=tab}
+ const updatePreview=()=>{const q={id:"wardrobe",appearance:draft};drawPortrait($("wardrobePortrait"),q);drawPodPortrait($("wardrobePod"),q);$("wardrobeName").textContent=cap(draft.animal)+" · "+cap(draft.suit);$("wardrobeDescription").textContent=requirement(career(),tab,draft[tab])||descriptions[draft.animal]||"Earned diver look"};
+ function render(){updatePreview();$("applyLook").disabled=!Object.entries(draft).every(([k,v])=>allowed(career(),k,v));for(const b of tabs)b.setAttribute("aria-selected",String(b.dataset.tab===tab));const nodes=choices[tab].map(value=>{const b=el("button","wardrobe-option"+(draft[tab]===value?" selected-look":""));b.type="button";b.setAttribute("aria-pressed",String(draft[tab]===value));const look={...draft,[tab]:value};if(tab==="suit"){const sw=el("div","suit-swatch");sw.style.background=crewColor("wardrobe",value);b.append(sw)}else{const c=el("canvas","wardrobe-thumb");c.width=c.height=128;(tab==="pod"?drawPodPortrait:drawPortrait)(c,{id:"wardrobe",appearance:look});b.append(c)}b.append(el("span","",cap(value)));const earned=allowed(career(),tab,value);if(!earned){b.classList.add("locked-look");b.append(el("small","","Locked"));b.title=requirement(career(),tab,value)}b.onclick=()=>{draft=look;render()};return b});$("wardrobeOptions").replaceChildren(...nodes);$("wardrobeOptions").dataset.tab=tab}
  function open(which){scope=which;draft=lookFrom(which==="lobby"?fields:gameFields);tab="animal";render();dlg.showModal()}
  $("wardrobeButton").onclick=()=>open("lobby");$("gameWardrobe").onclick=()=>open("game");$("closeWardrobe").onclick=()=>dlg.close();
  for(const b of tabs)b.onclick=()=>{tab=b.dataset.tab;render()};
- $("randomLook").onclick=()=>{for(const k in choices)draft[k]=choices[k][Math.floor(Math.random()*choices[k].length)];render()};
- $("applyLook").onclick=async()=>{const b=$("applyLook");b.disabled=true;try{if(scope==="game"){const accepted=await identity(draft);if(!accepted)return;setLook(gameFields,draft)}setLook(fields,draft);update();dlg.close()}finally{b.disabled=false}};
+ $("randomLook").onclick=()=>{for(const k in choices){const free=choices[k].filter(v=>allowed(career(),k,v));draft[k]=free[Math.floor(Math.random()*free.length)]};render()};
+ $("applyLook").onclick=async()=>{const b=$("applyLook");if(!Object.entries(draft).every(([k,v])=>allowed(career(),k,v)))return;b.disabled=true;try{if(scope==="game"){const accepted=await identity(draft);if(!accepted)return;setLook(gameFields,draft)}setLook(fields,draft);update();dlg.close()}finally{b.disabled=false}};
 }
 export function installSocial({audio,send,identity,online}){
  for(const map of [fields,gameFields])for(const [k,id] of Object.entries(map))for(const v of choices[k])$(id).append(new Option(cap(v),v));
