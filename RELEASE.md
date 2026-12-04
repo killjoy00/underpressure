@@ -11,3 +11,6 @@ The canonical [mobile releases registry and request contract](https://github.com
 - Create reviewed Capacitor-specific adapters in EZTrivia using its existing credentials, build exact approved source, produce a signed device archive/AAB, validate signature and bundle/package, and use the existing version allocator. Only request authorized target; do not infer approval for TestFlight, internal, review or production from code merge.
 - Keep read-back evidence distinct: built, uploaded, processed, available for testing, submitted, and publicly live.
 - The native test builds in this repo produce debug Android APK and unsigned iOS simulator app; neither is a signed store release. The source-only release readiness workflow verifies identity and backend health only. Central status checks are read-only.
+
+## Durable production backend
+The edge adapter is implemented in `edge/` with SQLite room recovery, per-room alarms, bearer-token isolation and revision deltas. Use the committed exact live-release receipt only after a verified HTTPS deployment; do not assume local tests establish production readiness. See edge/README.md.
