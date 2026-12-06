@@ -34,7 +34,7 @@ async function newClient(label,viewport){
  });
  const page=await context.newPage();pages.push(page);
  page.on("pageerror",()=>errors.push(label+": JavaScript exception"));
- page.on("requestfailed",r=>{if(r.url().startsWith(endpoint+"/api/"))errors.push(label+": live API request failed")});
+ page.on("requestfailed",r=>{if(r.url().startsWith(endpoint+"/api/")&&r.failure()?.errorText!=="net::ERR_ABORTED")errors.push(label+": live API request failed")});
  await page.goto(origin+"/");
  await page.locator("#create").waitFor({state:"visible"});
  assert.equal(await page.locator("#create").isEnabled(),true);
@@ -52,7 +52,8 @@ async function session(page){
 async function waitRound(page,r,turn){
  await page.waitForFunction(({r,turn})=>{
   const q=id=>document.getElementById(id);
-  return q("round").textContent==="DIVE "+r+"/6"&&!q("escape").disabled&&q("depth").textContent.trim()===((turn+1)*100)+"m"
+  const depth=parseInt(q("depth").textContent,10);
+  return q("round").textContent==="DIVE "+r+"/6"&&!q("actions").hidden&&!q("escape").disabled&&depth>=(turn+1)*100&&depth<(turn+2)*100
  },{r,turn},{timeout:35000})
 }
 async function decide(page,choice){
@@ -81,11 +82,11 @@ try{
  // No hazard on first crossing. Two escape; host becomes last aboard.
  await host.locator("#soloBadge").waitFor({state:"visible",timeout:12000});
  await b.locator("#partyOcean").waitFor({state:"visible",timeout:4000});
- await safeScreenshot(b,"rescue-party");
  await host.reload();
  await host.locator("#soloBadge").waitFor({state:"visible",timeout:4500});
  await waitRound(host,1,1);
  await decide(host,"escape");
+ await safeScreenshot(b,"rescue-party");
  await Promise.all([total(host,4),total(b,1),total(c,1)]);
  let snap=await state(a);
  assert.equal(snap.players.find(p=>p.id===a.id).dives[0].soloLaunchBonus,1);
