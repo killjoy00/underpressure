@@ -1,6 +1,14 @@
 name: Native test builds
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'public/**'
+      - 'src/**'
+      - 'scripts/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - '.github/workflows/native.yml'
   push:
     branches: [main]
     paths:
@@ -16,7 +24,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       GAME_API_URL: ${{ vars.GAME_API_URL }}
     steps:
@@ -39,7 +47,20 @@ jobs:
       - run: npm run native:android
       - run: node scripts/brand-native.mjs android
       - run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
-      - run: cd android && ./gradlew assembleDebug
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK with bounded retry for Maven rate limits
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/underpressure-gradle-$attempt.log"
+            if ./gradlew --no-daemon assembleDebug 2>&1 | tee "$log"; then exit 0; fi
+            if ! grep -Eq 'Received status code (429|503)|Too Many Requests' "$log" || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep "$((30 * attempt))"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: under-pressure-android-debug
@@ -47,7 +68,7 @@ jobs:
           if-no-files-found: error
   ios:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       GAME_API_URL: ${{ vars.GAME_API_URL }}
     steps:
