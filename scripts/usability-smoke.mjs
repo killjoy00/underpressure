@@ -17,7 +17,7 @@ try{
   assert.equal(await page.locator("#motion").isDisabled(),true);
   assert.equal(await page.evaluate(()=>document.querySelector("#quick").getBoundingClientRect().top<document.querySelector("#wardrobeButton").getBoundingClientRect().top),true);
   await page.locator("#code").fill("12x");await page.locator("#join").click();assert.equal(await page.locator("#code").getAttribute("aria-invalid"),"true");assert.match(await page.locator("#error").innerText(),/six-digit/);
-  await page.locator("#wardrobeButton").click();await page.locator('[data-tab="animal"]').focus();await page.keyboard.press("ArrowRight");assert.equal(await page.locator('[data-tab="suit"]').getAttribute("aria-selected"),"true");
+  await page.locator("#wardrobeButton").click();await page.locator('button[data-tab="animal"]').focus();await page.keyboard.press("ArrowRight");assert.equal(await page.locator('button[data-tab="suit"]').getAttribute("aria-selected"),"true");
   assert.equal(await page.locator("#closeWardrobe").evaluate(b=>b.getBoundingClientRect().height>=48),true);
   await page.locator("#closeWardrobe").click();await page.locator("#botCount").selectOption("2");
   await page.locator("#offline").click();await page.locator("#start").click();
