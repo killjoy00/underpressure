@@ -69,3 +69,8 @@ body:has(#game:not([hidden])) header{display:none}
 @media(max-width:360px){#wardrobeOptions{grid-template-columns:repeat(3,minmax(0,1fr))}.lounge-actions{flex-wrap:wrap}#partyReactions,#emotes,#reactions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .motion-low *,.motion-low *::before,.motion-low *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* High contrast primary action, including the WebView's text and disabled state. */
+#lobby #quick{color:#fff!important;background:#28677c!important;border-color:#24556a!important;text-shadow:none!important}
+#lobby #quick small{color:#fff!important;opacity:1}
+#actions button[aria-pressed=true]{text-decoration:none}

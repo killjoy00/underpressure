@@ -12,7 +12,7 @@ try{
  browser=await chromium.launch({headless:true});
  for(const [name,width,height] of [["small-phone",320,568],["phone",390,844],["short-landscape",667,375],["landscape",844,390],["tablet",768,1024],["desktop",1280,900]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:width<900,hasTouch:width<900,deviceScaleFactor:1,reducedMotion:"reduce"});
-  page.on("pageerror",e=>errors.push(e.message));await page.goto(url);
+  page.on("pageerror",e=>errors.push(e.message));const loaded=page.waitForResponse(r=>r.url().endsWith("/usability.css"));await page.goto(url);assert.equal((await loaded).status(),200,"Usability stylesheet must actually load");assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--ui-tap").trim()),"48px");
   assert.equal(await page.locator("#motion").getAttribute("aria-pressed"),"true");
   assert.equal(await page.locator("#motion").isDisabled(),true);
   assert.equal(await page.evaluate(()=>document.querySelector("#quick").getBoundingClientRect().top<document.querySelector("#wardrobeButton").getBoundingClientRect().top),true);
