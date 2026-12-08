@@ -10,7 +10,7 @@ button[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
 button:disabled{filter:none;cursor:not-allowed}
 #actions button.selected{outline:3px solid #244b5b!important;outline-offset:2px}
 #actions button:focus-visible{outline:3px solid #153b50!important;outline-offset:3px}
-#actions button[aria-pressed=true] strong::before{content:"✓ ";font-size:.8em}
+
 #lobby .menu-explainer,#joinHint,.section-heading{color:var(--ui-muted);font-size:13px;line-height:1.4}
 #joinHint{display:block;margin:4px 0}
 .section-heading{font-size:16px;margin:20px 0 6px}
@@ -45,27 +45,6 @@ body:has(#game:not([hidden])) header{display:none}
 #game #actions button span:last-child,#stayRisk{font-size:12px}
 #game .ocean{min-height:0;max-height:440px}
 #game .ocean.mega{min-height:0}
-@media(max-width:600px) and (max-height:760px) and (orientation:portrait){
- #game[data-choosing=true] .ocean,#game[data-choosing=true] .ocean.mega{height:clamp(120px,25dvh,185px);min-height:0;aspect-ratio:auto}
- #game[data-choosing=true] .bridge-instrument{margin:4px 0;padding:5px 8px}
- #game[data-choosing=true] #status{font-size:14px}
- #game[data-choosing=true] .decision-meter .track{margin:3px 0}
- #game[data-choosing=true] #actions button{min-height:62px}
-}
-@media(orientation:landscape) and (max-height:520px){
- main{max-width:1080px}
- #game[data-choosing=true]{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.88fr);gap:5px 12px;align-items:start}
- #game[data-choosing=true]>*{grid-column:1/-1}
- #game[data-choosing=true]>.strip{margin:0}
- #game[data-choosing=true] .bridge-instrument{margin:0;padding:4px 9px}
- #game[data-choosing=true] .ocean,#game[data-choosing=true] .ocean.mega{grid-column:1;height:clamp(100px,calc(100dvh - 154px),235px);min-height:0;max-height:none;aspect-ratio:auto;margin:0}
- #game[data-choosing=true] #decisionConsole{grid-column:2;margin:0;min-width:0}
- #game[data-choosing=true] .decision-meter{margin:0;padding:4px 7px}
- #game[data-choosing=true] #actions button{min-height:60px;padding:5px 3px}
- #game[data-choosing=true] #status{font-size:14px}
- #game[data-choosing=true] #actions .action-icon{display:none}
- #game[data-choosing=true] #choiceFeedback{margin-top:4px}
-}
 @media(max-width:360px){#wardrobeOptions{grid-template-columns:repeat(3,minmax(0,1fr))}.lounge-actions{flex-wrap:wrap}#partyReactions,#emotes,#reactions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .motion-low *,.motion-low *::before,.motion-low *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
@@ -75,14 +54,123 @@ body:has(#game:not([hidden])) header{display:none}
 #lobby #quick small{color:#fff!important;opacity:1}
 #actions button[aria-pressed=true]{text-decoration:none}
 
-/* Short portrait: keep the decision, hull readout, and scene in one viewport. */
-@media(max-width:360px) and (max-height:700px) and (orientation:portrait){
- #game[data-choosing=true] .ocean,#game[data-choosing=true] .ocean.mega{height:clamp(104px,20dvh,138px)}
- #game[data-choosing=true] #actions .action-icon{display:none}
- #game[data-choosing=true] #actions button{line-height:1.2;padding:6px 4px;gap:3px}
- #game[data-choosing=true] #actions button strong{font-size:18px;line-height:1.2}
- #game[data-choosing=true] #actions button span,#game[data-choosing=true] #stayRisk{font-size:12px;line-height:1.2}
- #game[data-choosing=true] .decision-bottom{flex-wrap:wrap;gap:3px}
- #game[data-choosing=true] .decision-bottom #reward{margin-left:auto}
- #game[data-choosing=true] #fewLine,#game[data-choosing=true] #soloLine{padding:3px 5px;margin:2px 0;line-height:1.15}
+
+/* One visible game view; auxiliary pages replace the scene, never the controls. */
+header{margin:0 0 8px}
+header h1{font-size:clamp(30px,8vw,48px);line-height:1.03}
+header .brand-subtitle{font-size:14px;font-weight:750;margin:3px 0;color:#315968}
+#lobby{padding:12px;max-width:500px}
+#lobby .lobby-art{height:clamp(100px,25dvh,205px);margin-bottom:10px}
+#lobby .play-grid,#lobby .menu-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#lobby .play-grid .menu-action,#lobby .menu-tools button,#lobby #tutorial{margin:0;width:100%;min-height:56px!important;padding:8px!important;align-items:center;text-align:center;justify-content:center;border-radius:12px!important}
+#lobby .play-grid .menu-action strong,#lobby #tutorial strong{font-size:16px;letter-spacing:0;line-height:1.2}
+#lobby #tutorial{margin-top:8px;min-height:48px!important;background:#e7eee3;color:#284d59;border:1px solid #a8c3ba;box-shadow:none}
+#lobby .menu-tools{margin-top:8px}
+#lobby .menu-tools button{font-size:13px;min-height:48px!important;background:#f2f5ea;color:#284d59;border:1px solid #a8c3ba;box-shadow:none}
+.utility-dialog{width:min(450px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100dvh - 24px);padding:14px;border:2px solid #9bbeb8;border-radius:16px;background:#f7f5e9;color:#244b5b;overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 36px #193d4966}
+.utility-dialog::backdrop{background:#122e42b8}
+.utility-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.utility-header h2{margin:0;font-size:20px;line-height:1.15;color:#244b5b}
+.utility-header button{flex:none;width:48px;height:48px;min-height:48px;padding:0;font-size:25px;line-height:1;background:#e0ebe2;color:#244b5b;border:1px solid #9bbeb8;box-shadow:none}
+.utility-dialog label,.utility-dialog p,.utility-dialog small{color:#385c63}
+.utility-dialog .settings-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.utility-dialog .settings-row button,.utility-dialog #offline,.utility-dialog #join{width:100%;min-height:48px;margin:0}
+.utility-dialog #join{margin-top:8px;background:#28677c!important;color:white!important}
+#joinError:empty{display:none}
+#joinError{color:#943d36;font-size:13px;font-weight:700;margin:8px 0 0}
+.utility-dialog #logbook{margin:10px 0 0}
+#game{--view-height:clamp(150px,32dvh,310px)}
+#gameHeader{display:flex;gap:5px;margin:0 0 5px}
+#gameHeader b{min-height:40px;display:grid;place-items:center;font-size:13px;padding:4px 6px!important;box-shadow:none!important;border-radius:9px!important}
+#gameNav{display:flex;gap:4px;margin:0 0 5px}
+#gameNav button{flex:1 1 0;min-width:48px;min-height:48px;padding:4px 3px;border:1px solid #8eb9b5;border-radius:9px;background:#edf2e8;color:#254e60;box-shadow:none;font-size:12px;line-height:1.15;white-space:nowrap}
+#gameNav button[aria-pressed=true]{background:#28677c;color:#fff;text-decoration:none;border-color:#28677c}
+#game .bridge-instrument{margin:0 0 5px;padding:5px 10px!important;border-width:1px;box-shadow:none;border-radius:10px}
+#game .bridge-depth{min-width:0;flex:1;flex-direction:row;align-items:baseline;gap:7px}
+#game .bridge-condition{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+#game .bridge-condition small,#game .bridge-depth small{font-size:11px}
+#game .bridge-instrument #depth{font-size:25px;line-height:1}
+#game .bridge-instrument #hullMeter{font-size:12px;line-height:1.1}
+#game .bridge-instrument .hull-segments{display:none}
+#game .ocean,#game .ocean.mega{height:var(--view-height);min-height:0!important;max-height:none!important;aspect-ratio:auto;margin:0;border-radius:14px;box-shadow:0 2px 0 #6ca8b0}
+#game[data-view]:not([data-view=cabin]) #ocean{display:none}
+#game[data-phase=lobby] #ocean,#game[data-phase=finished] #ocean,#game[data-phase=lobby] .bridge-instrument,#game[data-phase=finished] .bridge-instrument{display:none}
+#gameAux{height:var(--view-height);min-height:0;overflow:auto;overscroll-behavior:contain;border:1px solid #a4c5bf;border-radius:12px;background:#f5f5e9;padding:8px;color:#244b5b}
+#gameAux h2,#gameAux h3{font-size:15px;line-height:1.2;margin:0 0 8px;color:#244b5b}
+#gameAux p{font-size:12px;color:#385c63;margin:4px 0 8px}
+#gameAux #socialPanel,#gameAux #identityPanel,#gameAux #spectatorDeck,#gameAux #diveTrack{margin:0;padding:0;border:0;box-shadow:none;background:none}
+#gameAux #outsideView{margin:0;border:0;box-shadow:none}
+#gameAux #outsideScene{min-height:76px;aspect-ratio:4.7/1}
+#gameAux #crew{display:grid;grid-template-columns:1fr;gap:4px}
+#gameAux #crew .crew{min-width:0;min-height:40px}
+#gameAux #crew .crew-name strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gameAux .game-settings{display:flex;gap:5px;flex-wrap:wrap}
+#gameAux .game-settings button{flex:1 1 85px;font-size:12px;min-height:48px!important}
+#gameAux #leave{background:#f9dfcf;color:#773d38;border:1px solid #c69488}
+#gameAux #room{font-size:13px;font-weight:750}
+#gameAux #checkpointNews{font-size:12px;margin:6px 0}
+#game .decision-meter{padding:5px 8px;margin:5px 0;border:1px solid #9bbeb8!important;border-radius:10px!important;box-shadow:none}
+#game .decision-meter .track{height:6px;margin:3px 0 0}
+#game .decision-top #timer{font-size:22px}
+#game #status:empty{display:none}
+#game #status{margin:4px 0;line-height:1.2;font-size:14px}
+#game[data-choosing=true] #status{display:none}
+#game #actions{gap:8px}
+#game #actions button{padding:7px 5px!important;min-height:72px;line-height:1.18;gap:3px;border-radius:13px!important;box-shadow:0 3px 0 var(--button-base)!important}
+#game #actions strong{font-size:20px;letter-spacing:0;line-height:1.15}
+#game #actions span,#game #stayRisk{font-size:12px;line-height:1.2}
+#game #choiceFeedback{min-height:17px;margin:5px 0 0;font-size:12px}
+#game #start{min-height:48px;margin:6px 0}
+#game[data-phase=lobby] #decisionConsole .decision-meter:not(:has(#timer:not(:empty))),#game[data-phase=finished] #decisionConsole .decision-meter{display:none}
+#game[data-phase=lobby] #choiceFeedback,#game[data-phase=finished] #choiceFeedback{display:none}
+#crewLounge{margin:6px 0;padding:10px;box-shadow:none}
+#loungeCrew{max-height:140px}
+#loungeCrew .lounge-diver canvas{width:42px;height:42px}
+#loungeCrew .lounge-diver{padding:4px}
+#loungeRoomCode{margin-top:6px}
+#loungeNote{margin:5px 0}
+#game #tutorialGuide{margin:5px 0;padding:8px}
+#game #tutorialGuide p{font-size:12px;line-height:1.25;margin:3px 0}
+#game #tutorialGuide strong{font-size:14px;line-height:1.2}
+#game #tutorialStep{font-size:10px}
+#game #diveSummary{margin-top:6px;box-shadow:none}
+#game[data-phase=finished] #crewLounge{display:none}
+#game #resultsHome:empty{display:none}
+#gameAux #roundResults #victoryStage{display:none}
+@media(max-width:440px) and (max-height:760px) and (orientation:portrait){
+ #game{--view-height:clamp(110px,25dvh,185px)}
+ #game[data-tutorial=true][data-choosing=true]{--view-height:clamp(104px,20dvh,145px)}
+ #lobby .lobby-art{height:clamp(100px,23dvh,150px)}
+ #game #actions strong{font-size:18px}
+ #game #actions button{min-height:66px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #lobby{max-width:850px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;align-content:start}
+ #lobby .lobby-art{grid-column:1;grid-row:1/4;height:clamp(140px,54dvh,260px);margin:0}
+ #lobby .play-grid,#lobby #tutorial,#lobby .menu-tools,#lobby #onlineNote{grid-column:2}
+ #lobby #tutorial,#lobby .menu-tools{margin:0}
+ header h1{font-size:30px}
+ header .brand-subtitle{display:none}
+ #game{--view-height:clamp(115px,calc(100dvh - 86px),300px)}
+ #game[data-choosing=true]{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-areas:"header nav" "scene bridge" "scene decision" "notice notice";gap:5px 10px;align-items:start;align-content:start}
+ #game[data-choosing=true] #gameHeader{grid-area:header;margin:0;align-self:stretch}
+ #game[data-choosing=true] #gameNav{grid-area:nav;margin:0}
+ #game[data-choosing=true] .ocean,#game[data-choosing=true] #gameAux{grid-area:scene;height:var(--view-height)!important}
+ #game[data-choosing=true] .bridge-instrument{grid-area:bridge;margin:0}
+ #game[data-choosing=true] #decisionConsole{grid-area:decision;margin:0}
+ #game[data-choosing=true] #connectionStatus:not([hidden]){grid-area:notice}
+ #game[data-choosing=true] #actions button{min-height:62px}
+ #game[data-choosing=true] #actions strong{font-size:18px}
+ #game[data-choosing=true] #tutorialGuide{padding:4px;margin:4px 0}
+ #game[data-choosing=true] #tutorialGuide p{font-size:11px}
+}
+@media(min-width:700px) and (min-height:521px) and (orientation:landscape){
+ #game{--view-height:clamp(240px,45dvh,440px)}
+ #game[data-choosing=true]{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"header nav" "scene bridge" "scene decision" "notice notice";gap:8px 12px;align-items:start}
+ #game[data-choosing=true] #gameHeader{grid-area:header;margin:0}
+ #game[data-choosing=true] #gameNav{grid-area:nav;margin:0}
+ #game[data-choosing=true] .ocean,#game[data-choosing=true] #gameAux{grid-area:scene}
+ #game[data-choosing=true] .bridge-instrument{grid-area:bridge;margin:0}
+ #game[data-choosing=true] #decisionConsole{grid-area:decision}
+ #game[data-choosing=true] #connectionStatus:not([hidden]){grid-area:notice}
 }

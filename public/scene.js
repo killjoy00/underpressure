@@ -10,7 +10,7 @@ const suitNames=["sunshine","mint","coral","lavender","sky","rose","lime","lemon
 export function crewColor(id,chosen){const i=suitNames.indexOf(chosen);return COLORS[i>=0?i:hash(id)%12]}
 export function crewSpecies(id,chosen){return species.includes(chosen)?chosen:species[(hash(id)>>>8)%12]}
 export function hullStage(depth){return depth>=650?4:depth>=500?3:depth>=350?2:depth>=200?1:0}
-export const hullLabels=["Shipshape","Little rattles","Leaky seams","Hold together!","Oh, barnacles!"];
+export const hullLabels=["Stable","Strained","Leaking","Severe","Critical"];
 export function zoneName(d){return d>=600?"Crush zone":d>=400?"Midnight zone":d>=200?"Twilight zone":"Sunlit waters"}
 export function eventKey(s){return s.last?[s.match,s.round,s.last.depth,s.last.at,s.last.imploded].join(":"):""}
 export function visibleCrew(s,me){return s.players.filter(p=>p.status==="aboard"||s.phase==="lobby"&&p.status==="ready").sort((a,b)=>a.id.localeCompare(b.id))}
@@ -157,7 +157,7 @@ function snackBar(c,t,scroll){
  // Full diner silhouette, striped awning, hand-painted sign, portholes and a giant cup.
  rr(c,-205,-48,410,128,22,"#8bc7c5","#537e91",4);rr(c,-221,-55,442,35,14,"#f5e2ba","#7e9695",3);
  for(let i=0;i<11;i++)rr(c,-213+i*39,-51,24,26,6,i%2?"#e7a4a0":"#f7dcad");
- rr(c,-120,-101,240,48,14,"#edd29c","#6a8d98",3);text(c,"THE SNACK BAR",0,-72,22,"#426d81");text(c,"SINCE THE SURFACE",0,-56,10,"#749298");
+ rr(c,-120,-101,240,48,14,"#edd29c","#6a8d98",3);text(c,"THE SNACK BAR",0,-72,22,"#426d81");
  for(const x of [-138,-63,63,138]){rr(c,x-29,-11,58,57,9,"#b9e4d9","#5a8da1",3);path(c,null,"#f2f5d6aa",3,p=>{p.moveTo(x-18,-1);p.lineTo(x+10,32)})}
  rr(c,-23,-7,46,81,10,"#e3b780","#7798a1",3);oval(c,13,34,4,4,"#f9e3b2");rr(c,-194,67,388,13,6,"#b1ad97","#658d9c",2);
  c.restore();
@@ -313,7 +313,7 @@ export class DiveScene{
    for(const target of row){const seat=poses.get(target.player.id);const em=this.emotions.get(seat.player.id),emotion=em&&em.until>now?em.code:now-this.escapeAt<700&&stress>.45?"panic":"";animal(c,seat,t,stress,seat.player.id===this.me,emotion,seat.player.id===this.focus);if(seats.length<=12){const name=seat.player.id===this.me?"YOU":String(seat.player.name||"Crew").slice(0,15);const font=seats.length<=4?Math.min(24,12.5*seat.scale):15;const labelY=Math.min(520,seat.y+31*seat.scale);const labelW=Math.min(175,Math.max(48,name.length*font*.55+15));rr(c,seat.x-labelW/2,labelY-font-2,labelW,font+7,6,seat.player.id===this.me?"#ffe7a7":"#ebf6e7","#4b91a2",1.5);text(c,name,seat.x,labelY,font,"#285367",800)}}
    if(seats.length>12){for(const target of row){const seat=poses.get(target.player.id);if(seat.player.id===this.me||seat.player.id===this.focus){text(c,seat.player.id===this.me?"YOU":String(seat.player.name).slice(0,12),seat.x,seat.y+28*seat.scale,Math.max(10,13*seat.scale),"#204c60")}}}
   }
-  if(!seats.length&&!failed)text(c,"Everyone made it out!",500,380,25,"#377389");
+  if(!seats.length&&!failed)text(c,"All escaped",500,380,25,"#377389");
   const words={stay:"I am staying!",escape:"Everybody out!",trust:"Trust me.",chicken:"Chicken!",cheer:"You got this!",panic:"Oh no!",laugh:"Ha ha!",respect:"Respect!",wave:"Wave!",dance:"Dance!",salute:"Salute!",facepalm:"Facepalm!",heart:"Heart!",cry:"Cry!",flex:"Flex!",yawn:"Yawn!"};
   if(s.phase==="dive"&&seats.length<=12){const newest=(s.messages||[]).slice(-1)[0],seat=newest&&seats.find(v=>v.player.id===newest.player);if(seat&&words[newest.code]&&this.emotions.get(newest.player)?.until>now){const txt=words[newest.code],x=clamp(seat.x,110,890),y=Math.max(92,seat.y-66*seat.scale);rr(c,x-104,y-32,208,34,10,"#fff9e6","#477b88",2);text(c,txt,x,y-10,18,"#32566a",800)}}
   // Launches are derived from resolved escape IDs only and occur beyond the cabin window.
