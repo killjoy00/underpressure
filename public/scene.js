@@ -180,19 +180,19 @@ function abyss(c,t,scroll){
 // Depth is monotonic within a dive; no time-driven fake advancement.
 export function diveMotion(depth,fraction=0,active=true,reduced=false){
  const d=Math.max(0,Number(depth)-100),f=clamp(fraction),pulse=active?Math.sin(Math.PI*clamp(f/.30)):0;
- return {travel:d*1.8,pulse:reduced?0:pulse,tilt:reduced?0:active?.105+pulse*.15:0,drop:reduced?0:active?8+pulse*15:0,dark:clamp(d/650)};
+ return {travel:(reduced?Math.floor(d/100)*100:d)*1.8,pulse:reduced?0:pulse,tilt:reduced?0:active?.105+pulse*.15:0,drop:reduced?0:active?8+pulse*15:0,dark:clamp(d/650)};
 }
-function ocean(c,depth,t,round=1,reduced=false){
- const travel=diveMotion(depth,0,false,reduced).travel;
+function ocean(c,depth,t,round=1,reduced=false,height=600){
+ const travel=diveMotion(depth,0,false,reduced).travel,worldDepth=reduced?Math.floor(depth/100)*100:depth;
  const theme=destinationAt(round),stress=clamp((depth-100)/850),colors=theme.water.map((col,i)=>tint(col,-clamp((depth-100)/650)*(.76+i*.075)));
- c.fillStyle=gradient(c,0,0,0,360,[[0,colors[0]],[.58,colors[1]],[1,colors[2]]]);c.fillRect(0,0,1000,600);
+ c.fillStyle=gradient(c,0,0,0,360,[[0,colors[0]],[.58,colors[1]],[1,colors[2]]]);c.fillRect(0,0,1000,height);
  const light=c.createRadialGradient(390,0,5,390,0,380);light.addColorStop(0,theme.light+"77");light.addColorStop(1,theme.light+"00");c.globalAlpha=1-clamp((depth-100)/650)*.97;c.fillStyle=light;c.fillRect(0,0,1000,300);c.globalAlpha=1;
  if(depth<420)for(let i=0;i<6;i++){const x=i*218-120+Math.sin(t*.2+i)*12;poly(c,[[x,0],[x+30,0],[x+190,300],[x+92,300]],theme.light+"16")}
  // Distinct silhouettes at three apparent distances; fixed seeded placement
  // with vertical parallax, not a bay background that follows the vessel.
  for(let layer=0;layer<3;layer++){
   const stride=180+layer*90,speed=.26+layer*.28,base=Math.floor(travel*speed/stride);
-  for(let j=base-1;j<=base+4;j++){
+  for(let j=base-1;j<=base+Math.ceil(height/stride)+1;j++){
    const y=j*stride-travel*speed,seed=hash(round+":"+layer+":"+j),side=j%2===0?-1:1;
    const x=side<0?0:1000,span=80+(seed%120)+layer*42,dx=side<0?span:-span;
    const col=tint(colors[2],-(.12+layer*.15));
@@ -204,7 +204,7 @@ function ocean(c,depth,t,round=1,reduced=false){
  c.save();
  // A destination passes UP and out of view as we go deeper; the
  // continuous rock/particle layers remain visible after it passes.
- c.translate(0,-(depth-100)*.88);
+ c.translate(0,-(worldDepth-100)*.88);
  if(theme===destinations[0])kelpForest(c,t,scroll);
  else if(theme===destinations[1])coralGarden(c,t,scroll);
  else if(theme===destinations[2])snackBar(c,t,scroll);
@@ -212,8 +212,11 @@ function ocean(c,depth,t,round=1,reduced=false){
  else if(theme===destinations[4])canyon(c,t,scroll);
  else abyss(c,t,scroll);
  c.restore();
+ // Midwater wreckage and an occasional distant giant at greater depths.
+ if(depth>=300&&depth<600){const y=wrap(470-travel*.48,700)-80;c.save();c.translate(760,y);c.rotate(-.24);c.globalAlpha=.48;rr(c,-94,-19,180,44,15,tint(colors[2],-.34));rr(c,-41,-42,78,24,8,tint(colors[2],-.27));for(let i=0;i<3;i++)oval(c,-50+i*42,1,10,10,tint(colors[0],-.35));c.restore()}
+ if(depth>=450){const y=wrap(560-travel*.31,900)-150;c.save();c.globalAlpha=.32;whale(c,180,y,1.7,t,true);c.restore();for(let i=0;i<9;i++){const x=wrap(i*133+87,1000),yy=wrap(i*91-travel*.87,height+60)-30;oval(c,x,yy,2,2,"#90d7c5");}}
  if(round===1||round===5)for(let i=0;i<7;i++)fish(c,wrap(i*83+t*13+70,1150)-75,51+i%3*16,.40,["#d1f4da","#72d0df","#ffd589"][i%3]);
- for(let i=0;i<38;i++){const layer=i%3,x=wrap(i*163.3+Math.sin(t*.37+i)*9,1000),y=wrap(i*61-travel*(.65+layer*.55)-t*(5+i%4*3),650)-30;const a=1+layer;oval(c,x,y,a,a,null,depth>=500?"#9fd6db55":"#e2f8f588",1.2);if(!reduced&&layer===2&&depth>100)line(c,x,y+5,x,y+15,"#c4e7e344",1.4)}
+ for(let i=0;i<38;i++){const layer=i%3,x=wrap(i*163.3+Math.sin(t*.37+i)*9,1000),y=wrap(i*61-travel*(.65+layer*.55)-t*(5+i%4*3),height+60)-30;const a=1+layer;oval(c,x,y,a,a,null,depth>=500?"#9fd6db55":"#e2f8f588",1.2);if(!reduced&&layer===2&&depth>100)line(c,x,y+5,x,y+15,"#c4e7e344",1.4)}
 }
 
 function cabin(c,t,depth,stress,lobby,round,reduced){
@@ -365,15 +368,15 @@ export function drawExterior(canvas,s,fraction,scene){
  const c=canvas.getContext("2d"),dpr=Math.min(2,globalThis.devicePixelRatio||1),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const now=performance.now();scene.exteriorFrames??=new WeakMap();if(now-(scene.exteriorFrames.get(canvas)||0)<40)return;scene.exteriorFrames.set(canvas,now);
- const vh=canvas.id==="lobbyScene"?440:Math.max(260,Math.min(560,1000*h/w));c.setTransform(w/1000,0,0,h/vh,0,0);const t=scene.motion?0:now/1000,d=s.phase==="dive"?s.depth+fraction*100:s.last?.imploded?s.depth+100:s.depth,failed=s.phase!=="dive"&&s.last?.imploded,collapse=collapsePose((now-scene.impact)/1000,scene.motion);
+ const vh=1000*h/w;c.setTransform(w/1000,0,0,w/1000,0,0);const t=scene.motion?0:now/1000,d=s.phase==="dive"?s.depth+fraction*100:s.last?.imploded?s.depth+100:s.depth,failed=s.phase!=="dive"&&s.last?.imploded,collapse=collapsePose((now-scene.impact)/1000,scene.motion);
  const travel=diveMotion(d,fraction,s.phase==="dive",scene.motion);const isHome=canvas.id==="lobbyScene";
- c.save();c.beginPath();c.rect(0,0,1000,vh);c.clip();ocean(c,d,t,s.round||1,scene.motion);
- const y=vh*.52+Math.sin(t*1.5)*4+travel.drop,x=470;
+ c.save();c.beginPath();c.rect(0,0,1000,vh);c.clip();ocean(c,d,t,s.round||1,scene.motion,Math.max(vh,260));
+ const vehicleScale=Math.min(isHome?1.95:1.55,vh/180),y=vh*.55+Math.sin(t*1.5)*3+travel.drop*vehicleScale*.75,x=470;
  // Narrow lamp beam appears at depth, illuminating suspended silt.
  if(!failed){const beam=c.createRadialGradient(x+192,y,5,x+270,y+25,370);beam.addColorStop(0,"#fff0ba99");beam.addColorStop(1,"#fff0ba00");c.save();c.globalAlpha=.22+travel.dark*.63;poly(c,[[x+140,y-8],[1000,y-105],[1000,y+160],[x+140,y+15]],"#ecdba81d");c.fillStyle=beam;c.beginPath();c.moveTo(x+140,y);c.lineTo(1000,y-100);c.lineTo(1000,y+175);c.closePath();c.fill();c.restore()}
- canvas.dataset.travel=travel.travel.toFixed(1);canvas.dataset.depth=d.toFixed(1);canvas.dataset.pose=travel.tilt.toFixed(3);
+ canvas.dataset.travel=travel.travel.toFixed(1);canvas.dataset.depth=d.toFixed(1);canvas.dataset.pose=travel.tilt.toFixed(3);canvas.dataset.darkness=travel.dark.toFixed(3);
  if(!failed||collapse.showHull){
-  c.save();c.translate(x,y);c.scale(isHome?1.63:1.42,isHome?1.63:1.42);if(failed){c.scale(collapse.scale,Math.max(.025,collapse.scale*.94));c.rotate(-.09*collapse.squeeze)}else c.rotate(travel.tilt+Math.sin(t*.8)*.018);
+  c.save();c.translate(x,y);c.scale(vehicleScale,vehicleScale);if(failed){c.scale(collapse.scale,Math.max(.025,collapse.scale*.94));c.rotate(-.09*collapse.squeeze)}else c.rotate(travel.tilt+Math.sin(t*.8)*.018);
   oval(c,12,40,134,13,"#1e526b55");poly(c,[[-145,-12],[-186,-36],[-176,0],[-186,35],[-145,13]],"#edc28b","#426c80",3);
   rr(c,-145,-45,290,89,44,gradient(c,0,-45,0,44,[[0,"#fff2c6"],[.3,"#f3cf82"],[1,"#d79863"]]),"#426c80",4);
   rr(c,-63,-71,98,30,12,"#78c7ce","#426c80",3);rr(c,-21,-91,20,23,5,"#f7ddb2","#426c80",3);rr(c,-19,-95,46,13,5,"#8bcfd3","#426c80",3);

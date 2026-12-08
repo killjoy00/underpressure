@@ -25,7 +25,7 @@ try{
   const geometry=await page.evaluate(()=>{const rect=id=>{const r=document.getElementById(id).getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,escape:rect("escape"),stay:rect("stay"),scene:rect("ocean")}});
   assert.ok(geometry.scrollWidth<=width+1,name+" horizontal overflow");
   for(const id of ["escape","stay"]){const b=geometry[id];assert.ok(b.height>=48&&b.width>=48,name+" small decision");assert.ok(b.top>=0&&b.bottom<=height+1,name+" decision offscreen "+JSON.stringify(geometry))}
-  assert.ok(geometry.scene.height>=100,name+" scene too short");
+  assert.ok(geometry.scene.height>=140,name+" scene too short");assert.ok(await page.locator("#diveExterior").isVisible());assert.ok(await page.locator("#scene").isVisible());assert.equal(await page.locator("#diveExterior").getAttribute("data-pose"),"0.000");
   assert.ok(geometry.escape.left<geometry.stay.left,name+" action order");
   await page.screenshot({path:out+"/"+name+"-decision.png"});await page.locator("#scoreButton").click();assert.equal(await page.locator("#ocean").isVisible(),false);assert.equal(await page.locator("#auxScores").isVisible(),true);assert.equal(await page.evaluate(()=>document.getElementById("escape").getBoundingClientRect().bottom<=innerHeight),true,name+" scores block decisions");await page.locator("#scoreButton").click();
   await page.locator("#escape").click();await page.waitForFunction(()=>document.querySelector("#escape").getAttribute("aria-pressed")==="true");

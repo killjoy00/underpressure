@@ -234,3 +234,8 @@ body:has(#lobby:not([hidden])) header .brand-subtitle{color:#b0c9ce;font-size:15
  #game[data-choosing=true] .ocean,#game[data-choosing=true] #gameAux{height:var(--view-height)!important}
 }
 @media(min-width:700px) and (min-height:521px) and (orientation:landscape){#game{--view-height:clamp(280px,52dvh,490px)}}
+
+#game .dive-cabin{background:#205265}
+#game .dive-cabin canvas{object-fit:contain}
+#game[data-choosing=true] #travelStatus{background:#0a2333bb}
+#lobby .home-dive:focus-visible,#lobby .home-nav button:focus-visible{outline-color:#f9de9c!important;box-shadow:none!important}

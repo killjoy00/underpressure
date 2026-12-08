@@ -26,6 +26,7 @@ try {
   await page.waitForFunction(()=>{const c=document.querySelector("#scene");return c.width>300&&c.height>100&&c.dataset.renderedCrewCount==="8"&&c.getContext("2d").getImageData(30,30,1,1).data[3]>0});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,"No horizontal overflow");
   assert.equal(await page.evaluate(()=>document.querySelector("#escape").getBoundingClientRect().bottom<=innerHeight),true,"Escape button must be visible without scrolling");
+  await page.waitForFunction(()=>Number(document.querySelector("#diveExterior").dataset.travel)>0);const travel=Number(await page.locator("#diveExterior").getAttribute("data-travel"));await page.waitForFunction(d=>Number(document.querySelector("#diveExterior").dataset.travel)>d+10,travel);assert.ok(await page.locator("#diveExterior").isVisible());
   await page.screenshot({path:"visual-playtest/"+label+"-dive.png",fullPage:true});
   await page.locator("#escape").click();
   await page.waitForFunction(()=>/^[12] points$/.test(document.querySelector("#total").textContent),{},{timeout:12000});
@@ -44,7 +45,7 @@ try {
  await fixture.locator("#soloBadge").waitFor({state:"visible"});
  assert.equal(await fixture.locator("#eventBanner").isVisible(),false,"No banner collision during solo ride");
  await fixture.waitForFunction(()=>{const c=document.querySelector("#scene");return c.getContext("2d").getImageData(30,30,1,1).data[3]>0});
- await fixture.screenshot({path:"visual-playtest/mobile-crush-zone-solo.png",fullPage:true});
+ assert.ok(Number(await fixture.locator("#diveExterior").getAttribute("data-darkness"))>.75);await fixture.screenshot({path:"visual-playtest/mobile-crush-zone-solo.png",fullPage:true});
  fixtureDepth=700;fixturePhase="break";
  await fixture.waitForFunction(()=>document.querySelector("#status").textContent==="Hull collapsed");
  await fixture.screenshot({path:"visual-playtest/mobile-implosion.png",fullPage:true});
