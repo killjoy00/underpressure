@@ -15,10 +15,10 @@ try {
   page.on("pageerror",e=>{errors.push(e.message);console.error("Browser error:",e.message)});
   page.on("response",r=>{if(r.status()>=500)errors.push(r.status()+" "+r.url())});
   await page.goto(url);
-  await page.locator("#practice").waitFor({state:"visible"});
+  await page.locator("#diveButton").waitFor({state:"visible"});
   await page.waitForFunction(()=>{const c=document.querySelector("#lobbyScene");return c.width>0&&c.getContext("2d").getImageData(20,20,1,1).data[3]>0});
   await page.screenshot({path:"visual-playtest/"+label+"-lobby.png",fullPage:true});
-  await page.locator("#practice").click();
+  await page.locator("#diveButton").click();await page.locator("#practice").click();
   await page.locator("#start").waitFor({state:"visible"});
   await page.waitForFunction(()=>document.querySelector("#count").textContent.includes("8"));
   await page.locator("#start").click();

@@ -14,17 +14,17 @@ try{session=JSON.parse(localStorage.getItem("up-session")||"null");if(session?.l
 $("onlineNote").hidden=onlineAvailable;$("create").disabled=!onlineAvailable;$("join").disabled=!onlineAvailable;$("code").disabled=!onlineAvailable;
 if(nativeBuild){$("offline").hidden=true;}
 const invited=new URL(location.href).searchParams.get("room");if(invited)$("code").value=invited;
-const err=e=>{const msg=e?.message||"";if($("error").textContent!==msg)$("error").textContent=msg;$("error").hidden=$("joinDialog").open;if($("joinError").textContent!==msg)$("joinError").textContent=msg};
-for(const [button,dlg] of [["openJoin","joinDialog"],["openPlayOptions","playOptions"],["openProfile","profileDialog"]])$(button).onclick=()=>{err(null);$(dlg).showModal();err(null)};
+const err=e=>{const msg=e?.message||"";if($("error").textContent!==msg)$("error").textContent=msg;$("error").hidden=$("joinDialog").open||$("diveDialog").open||$("crewDialog").open;for(const id of ["joinError","diveError","crewError"]){if($(id).textContent!==msg)$(id).textContent=msg}};
+for(const [button,dlg] of [["diveButton","diveDialog"],["crewButton","crewDialog"],["lockerButton","lockerMenu"],["logButton","logDialog"],["openJoin","joinDialog"],["openPlayOptions","playOptions"],["openProfile","profileDialog"]])$(button).onclick=()=>{err(null);$(dlg).showModal();err(null)};
 for(const b of document.querySelectorAll("[data-close]"))b.onclick=()=>$(b.dataset.close).close();
-$("joinDialog").addEventListener("close",()=>{err(null);$("error").hidden=false});
+$("joinDialog").addEventListener("close",()=>{err(null);$("error").hidden=false});if(invited&&onlineAvailable&&!session)queueMicrotask(()=>{$("joinDialog").showModal()});
 const connection=msg=>{const el=$("connectionStatus");if(el.textContent!==msg)el.textContent=msg;el.hidden=!msg};
 let admissionPending=false;
-const admissionButtons=["quick","create","join","openJoin","practice","offline","tutorial","openPlayOptions"];
+const admissionButtons=["quick","create","join","openJoin","practice","offline","tutorial","openPlayOptions","diveButton","crewButton"];
 function updateAdmission(){for(const id of admissionButtons)$(id).disabled=admissionPending||(["quick","create","join","openJoin"].includes(id)&&!onlineAvailable);$("code").disabled=admissionPending||!onlineAvailable}
 async function admit(path,data){if(admissionPending||session)return;admissionPending=true;updateAdmission();$("lobby").setAttribute("aria-busy","true");err(null);try{enter(await api(path,data,null))}catch(e){err(e)}finally{admissionPending=false;updateAdmission();$("lobby").removeAttribute("aria-busy")}}
 function closePanels(){for(const dlg of Array.from(document.querySelectorAll("dialog[open]")).reverse())dlg.close()}
-function readyRoom(){closePanels();setView("cabin");$("game").hidden=true;$("lobby").hidden=false;delete $("game").dataset.phase;delete $("game").dataset.choosing;connection("");$("copy").textContent="Invite friends";window.scrollTo(0,0);$(onlineAvailable?"quick":"practice").focus({preventScroll:true})}
+function readyRoom(){closePanels();setView("cabin");$("game").hidden=true;$("lobby").hidden=false;delete $("game").dataset.phase;delete $("game").dataset.choosing;connection("");$("copy").textContent="Invite friends";window.scrollTo(0,0);$("diveButton").focus({preventScroll:true})}
 async function api(path,data,auth=session){
  if(auth?.local){if(!localPractice)throw Error("Practice session ended");return localPractice.request(path.split("/").pop(),data)}
  if(!onlineAvailable)throw Error("Online rooms are not configured in this build");
@@ -56,7 +56,7 @@ function currentView(){return $("game").dataset.view||"cabin"}
 function setView(view){
  $("game").dataset.view=view;$("gameAux").hidden=view==="cabin";
  for(const [key,id] of Object.entries(views)){$(id).hidden=key!==view;$(viewButtons[key]).setAttribute("aria-pressed",String(key===view))}
- $("gameAux").scrollTop=0;$("cameraButton").textContent=view!=="cabin"?"Cabin":"Outside";
+ $("gameAux").scrollTop=0;$("cameraButton").textContent=view!=="cabin"?"Dive view":"Outside";
  $("cameraButton").hidden=!!state&&!["dive","break"].includes(state.phase)&&view==="cabin";
 }
 for(const key of ["scores","chat","rescue","menu"])$(viewButtons[key]).onclick=()=>setView(currentView()===key?"cabin":key);
@@ -145,5 +145,5 @@ function frame(){if(state){const s=state,remain=Math.max(0,s.deadline-Date.now()
  $("timer").textContent=s.phase==="dive"? (remain/1000).toFixed(1)+"s":s.phase==="break"?Math.ceil(remain/1000)+"s":s.phase==="lobby"&&s.queueDeadline?"Starts in "+Math.max(0,Math.ceil((s.queueDeadline-Date.now()-offset)/1000))+"s":"";
  $("progress").style.width=(fraction*100)+"%";
  $("depth").textContent=(s.phase==="dive"?Math.floor(s.depth+fraction*100):s.last?.imploded?s.last.depth+100:s.depth)+"m";
- const liveDepth=s.phase==="dive"?s.depth+fraction*100:s.last?.imploded?s.last.depth+100:s.depth;const level=s.phase==="lobby"?0:hullStage(liveDepth);$("hullMeter").dataset.stage=String(level);$("hullCaption").textContent=s.last?.imploded&&s.phase!=="dive"?"Collapsed":hullLabels[level];const latest=s.messages?.at(-1);if(latest&&Date.now()+offset-latest.at>8000)$("liveChatter").hidden=true;$("ocean").style.setProperty("--pressure",String(Math.max(0,Math.min(1,(s.depth-100)/600))));$("progress").classList.toggle("urgent",s.phase==="dive"&&remain<1700);scene.draw(s,fraction);if(currentView()==="outside"&&!$("outsideView").hidden)drawExterior($("outsideScene"),s,fraction,scene);if(currentView()==="rescue"&&!$("spectatorDeck").hidden)drawRescueParty($("partyScene"),s,session.id,scene.motion,Number($("partyScene").dataset.page||0));audio.tick(s,remain,session.id);renderButtons()}else if(!session){preview.players=[{id:"menu-diver",name:$("name").value||"Diver",status:"ready",appearance:profile()}];lobbyScene.draw(preview,0);}frameVictory(scene.motion);requestAnimationFrame(frame)}
+ const liveDepth=s.phase==="dive"?s.depth+fraction*100:s.last?.imploded?s.last.depth+100:s.depth;const level=s.phase==="lobby"?0:hullStage(liveDepth);$("hullMeter").dataset.stage=String(level);$("hullCaption").textContent=s.last?.imploded&&s.phase!=="dive"?"Collapsed":hullLabels[level];const latest=s.messages?.at(-1);if(latest&&Date.now()+offset-latest.at>8000)$("liveChatter").hidden=true;$("ocean").style.setProperty("--pressure",String(Math.max(0,Math.min(1,(s.depth-100)/600))));$("progress").classList.toggle("urgent",s.phase==="dive"&&remain<1700);if(currentView()==="cabin"){scene.draw(s,fraction);drawExterior($("diveExterior"),s,fraction,scene);$("travelStatus").textContent=s.phase==="dive"?"Descending":s.last?.imploded?"Hull collapsed":s.phase==="break"?"Dive complete":""}if(currentView()==="outside"&&!$("outsideView").hidden)drawExterior($("outsideScene"),s,fraction,scene);if(currentView()==="rescue"&&!$("spectatorDeck").hidden)drawRescueParty($("partyScene"),s,session.id,scene.motion,Number($("partyScene").dataset.page||0));audio.tick(s,remain,session.id);renderButtons()}else if(!session){preview.players=[{id:"menu-diver",name:$("name").value||"Diver",status:"ready",appearance:profile()}];drawExterior($("lobbyScene"),preview,0,lobbyScene);}frameVictory(scene.motion);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);if(session)enter(session);

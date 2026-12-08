@@ -174,3 +174,63 @@ header .brand-subtitle{font-size:14px;font-weight:750;margin:3px 0;color:#315968
  #game[data-choosing=true] #decisionConsole{grid-area:decision}
  #game[data-choosing=true] #connectionStatus:not([hidden]){grid-area:notice}
 }
+
+/* Descent redesign: title + exterior hero + one action + four utilities. */
+body{background:#0b202d}
+body:has(#lobby:not([hidden])) main{max-width:620px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+body:has(#lobby:not([hidden])) header{margin:0 0 14px;color:#e5f4ee}
+body:has(#lobby:not([hidden])) header h1{font-size:clamp(32px,8vw,54px);color:#eaf4ec;text-shadow:none;letter-spacing:-.055em}
+body:has(#lobby:not([hidden])) header h1 em{color:#edc787}
+body:has(#lobby:not([hidden])) header .brand-subtitle{color:#b0c9ce;font-size:15px;font-weight:650;letter-spacing:.05em}
+#lobby{display:flex!important;flex-direction:column;max-width:560px;background:none!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;gap:14px;margin:auto}
+#lobby[hidden]{display:none!important}
+#lobby .lobby-art{width:100%;height:clamp(180px,43dvh,340px);margin:0;border:1px solid #315463;border-radius:20px;background:#16394b;box-shadow:none!important}
+#lobby .lobby-art::before{display:none}
+#lobbyScene{width:100%;height:100%;display:block}
+.home-actions{display:grid;gap:12px}
+#lobby .home-dive{min-height:66px;margin:0;background:#f0c979!important;color:#182f3b!important;border:0!important;box-shadow:0 4px 0 #ad8246!important;border-radius:15px;font-size:25px;font-weight:850;letter-spacing:-.015em;display:flex;justify-content:center;align-items:center;gap:14px}
+.home-dive span{font-size:23px}
+.home-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#lobby .home-nav button{min-height:50px;padding:6px 2px;margin:0;min-width:0;border:1px solid #31505b;border-radius:10px;background:#173341;color:#e7f0e8;box-shadow:none;font-size:13px;font-weight:650;letter-spacing:0}
+.utility-dialog .dive-options{display:grid;gap:8px}
+.utility-dialog .dive-options button{width:100%;margin:0;min-height:52px;padding:10px;justify-content:center;font-size:16px}
+.utility-dialog .dive-options p:empty{display:none}
+#diveError,#crewError{color:#943d36}
+#logDialog #logbook{margin:0}
+#lockerMenu .diver-card{margin:0}
+#game .ocean,#game .ocean.mega{height:var(--view-height);display:grid;grid-template-rows:54fr 46fr;overflow:hidden;background:#0d2635;border:1px solid #477681;position:relative}
+#game .dive-vista,#game .dive-cabin{min-height:0;position:relative;overflow:hidden}
+#game .dive-vista{border-bottom:2px solid #72979b}
+#game #scene,#game #diveExterior{position:absolute;inset:0;width:100%;height:100%;display:block}
+#game #expeditionName{display:none!important}
+#travelStatus{position:absolute;bottom:5px;left:8px;font-size:11px;font-weight:750;color:#fff;background:#0a2333c9;border-radius:5px;padding:3px 6px;pointer-events:none}
+#travelStatus:empty{display:none}
+#game #liveChatter{top:auto;bottom:5px;max-width:85%;font-size:12px}
+#game #soloBadge,#game #fewBadge{top:auto;bottom:8px}
+#gameAux #outsideView{height:100%;display:flex;flex-direction:column}
+#gameAux #outsideScene{flex:1;min-height:0;aspect-ratio:auto;width:100%;height:100%}
+#game{--view-height:clamp(225px,42dvh,390px)}
+#game #actions button{box-shadow:0 2px 0 var(--button-base)!important}
+#game #gameHeader b{background:#e8efdf;border:0;box-shadow:none}
+#game #gameNav button{border:0;background:#ddebe2}
+#game #gameNav button[aria-pressed=true]{background:#28677c}
+#game #choiceFeedback{font-size:11px;margin:3px 0 0}
+@media(max-width:440px) and (max-height:760px) and (orientation:portrait){
+ #game{--view-height:clamp(200px,36dvh,270px)}
+ #game[data-tutorial=true][data-choosing=true]{--view-height:clamp(155px,28dvh,210px)}
+ #game #gameHeader b{min-height:32px}
+ #game #actions button{min-height:64px}
+ #game #actions strong{font-size:18px}
+ #game .decision-meter{margin:4px 0;padding:4px 7px}
+ #game .bridge-instrument{padding:4px 7px!important}
+}
+@media(orientation:landscape) and (max-height:520px){
+ body:has(#lobby:not([hidden])) main{max-width:900px}
+ #lobby{display:grid!important;grid-template-columns:1.3fr 1fr;align-items:center;max-width:850px;gap:14px}
+ #lobby .lobby-art{grid-row:auto;height:clamp(150px,65dvh,280px)}
+ .home-actions{grid-column:2}
+ .home-nav{grid-template-columns:repeat(2,1fr)}
+ #game{--view-height:clamp(140px,calc(100dvh - 84px),320px)}
+ #game[data-choosing=true] .ocean,#game[data-choosing=true] #gameAux{height:var(--view-height)!important}
+}
+@media(min-width:700px) and (min-height:521px) and (orientation:landscape){#game{--view-height:clamp(280px,52dvh,490px)}}

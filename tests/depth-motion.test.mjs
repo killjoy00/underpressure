@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {diveMotion} from "../public/scene.js";
+test("descent is continuous across checkpoints and grows with depth",()=>{let previous=-1;for(let d=100;d<=800;d++){const m=diveMotion(d,.15,true,false);assert.ok(m.travel>previous);assert.ok(m.tilt>0&&m.drop>0);previous=m.travel}assert.equal(diveMotion(200,1).travel,diveMotion(200,0).travel);assert.ok(diveMotion(750).dark>diveMotion(200).dark)});
+test("reduced motion removes pose and kick without concealing depth",()=>{const m=diveMotion(350,.15,true,true);assert.equal(m.tilt,0);assert.equal(m.drop,0);assert.equal(m.pulse,0);assert.equal(m.travel,diveMotion(350).travel);assert.ok(m.dark>0)});
