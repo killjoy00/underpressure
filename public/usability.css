@@ -23,7 +23,7 @@ button:disabled{filter:none;cursor:not-allowed}
 .wardrobe-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .wardrobe-tabs button{min-width:0}
 #wardrobe,#victoryLocker,#howTo{max-height:calc(100dvh - max(24px,env(safe-area-inset-top)) - max(24px,env(safe-area-inset-bottom)));overflow:auto;overscroll-behavior:contain}
-.wardrobe-note,.wardrobe-preview small,.wardrobe-header small,.victory-option small,#victoryRequirement,#loungeNote,.lounge-diver small,.reaction-caption,#socialPanel small,#choiceFeedback,#checkpointNews,#diveScoreNote,#stayRisk,.menu-kicker span,.diver-card span,.diver-card small{color:var(--ui-muted)!important}
+.wardrobe-note,.wardrobe-preview small,.wardrobe-header small,.victory-option small,#victoryRequirement,#loungeNote,.lounge-diver small,.reaction-caption,#socialPanel small,#checkpointNews,#diveScoreNote,#stayRisk,.menu-kicker span,.diver-card span,.diver-card small{color:var(--ui-muted)!important}
 #game .decision-top span,#game .decision-bottom span,#game .decision-bottom #reward{color:var(--ui-ink);font-size:12px}
 #game .bridge-condition small,#game .bridge-depth small,#game .bridge-instrument #warning,#game .bridge-instrument #hullMeter{font-size:11px;line-height:1.2}
 #game .strip button{min-height:48px}
@@ -184,7 +184,7 @@ body:has(#lobby:not([hidden])) header h1 em{color:#edc787}
 body:has(#lobby:not([hidden])) header .brand-subtitle{color:#b0c9ce;font-size:15px;font-weight:650;letter-spacing:.05em}
 #lobby{display:flex!important;flex-direction:column;max-width:560px;background:none!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;gap:14px;margin:auto}
 #lobby[hidden]{display:none!important}
-#lobby .lobby-art{width:100%;height:clamp(180px,43dvh,340px);margin:0;border:1px solid #315463;border-radius:20px;background:#16394b;box-shadow:none!important}
+#lobby .lobby-art{width:100%;height:clamp(180px,50dvh,420px);margin:0;border:1px solid #315463;border-radius:20px;background:#16394b;box-shadow:none!important}
 #lobby .lobby-art::before{display:none}
 #lobbyScene{width:100%;height:100%;display:block}
 .home-actions{display:grid;gap:12px}
@@ -206,7 +206,7 @@ body:has(#lobby:not([hidden])) header .brand-subtitle{color:#b0c9ce;font-size:15
 #travelStatus{position:absolute;bottom:5px;left:8px;font-size:11px;font-weight:750;color:#fff;background:#0a2333c9;border-radius:5px;padding:3px 6px;pointer-events:none}
 #travelStatus:empty{display:none}
 #game #liveChatter{top:auto;bottom:5px;max-width:85%;font-size:12px}
-#game #soloBadge,#game #fewBadge{top:auto;bottom:8px}
+#game #soloBadge,#game #fewBadge{top:8px;right:8px;bottom:auto;left:auto;transform:none;max-width:70%;padding:5px 9px;font-size:12px}
 #gameAux #outsideView{height:100%;display:flex;flex-direction:column}
 #gameAux #outsideScene{flex:1;min-height:0;aspect-ratio:auto;width:100%;height:100%}
 #game{--view-height:clamp(225px,42dvh,390px)}
@@ -214,7 +214,7 @@ body:has(#lobby:not([hidden])) header .brand-subtitle{color:#b0c9ce;font-size:15
 #game #gameHeader b{background:#e8efdf;border:0;box-shadow:none}
 #game #gameNav button{border:0;background:#ddebe2}
 #game #gameNav button[aria-pressed=true]{background:#28677c}
-#game #choiceFeedback{font-size:11px;margin:3px 0 0}
+#game #choiceFeedback{color:#a9c9d0;font-size:11px;margin:3px 0 0}
 @media(max-width:440px) and (max-height:760px) and (orientation:portrait){
  #game{--view-height:clamp(200px,36dvh,270px)}
  #game[data-tutorial=true][data-choosing=true]{--view-height:clamp(155px,28dvh,210px)}
