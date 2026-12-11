@@ -25,7 +25,7 @@ jobs:
           curl -fsS -X OPTIONS -H "Origin: capacitor://localhost" -H "Access-Control-Request-Method: POST" -D - -o /dev/null http://localhost:3000/api/rooms | grep -qi 'Access-Control-Allow-Origin: capacitor://localhost'
   visual-playtest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +34,11 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: node scripts/visual-smoke.mjs
+      - run: node scripts/usability-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-descent-visual-review
+          path: visual-playtest/
       - run: node scripts/gameplay-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
