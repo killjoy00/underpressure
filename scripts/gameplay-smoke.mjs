@@ -34,7 +34,8 @@ try{
  await host.locator("#soloBadge").waitFor({state:"visible",timeout:12000});
  assert.match(await host.locator("#soloBadge").textContent(),/LAST ABOARD/);
  await rescued.locator("#rescueButton").waitFor({state:"visible",timeout:8000});await rescued.locator("#rescueButton").click();await rescued.locator("#partyOcean").waitFor({state:"visible",timeout:4000});assert.ok(await rescued.locator("#partyScene").evaluate(c=>c.width>0&&c.height>0));await rescued.locator("[data-party-code=heart]").click();
- await host.waitForFunction(()=>document.querySelector("#liveChatter").textContent.includes("Heart"));
+ await host.waitForFunction(()=>document.querySelector("#feed").textContent.includes("Heart"));
+ assert.equal(await host.locator("#liveChatter").count(),0,"Spectator reactions must not cover the dive scene");
  // Reconnect the actual host while the sole survivor. The secret choice and chosen look remain valid.
  await host.reload();await host.locator("#soloBadge").waitFor({state:"visible",timeout:4000});
  await host.locator("#escape").click();await host.waitForFunction(()=>document.querySelector("#total").textContent==="4 points",{},{timeout:12000});
