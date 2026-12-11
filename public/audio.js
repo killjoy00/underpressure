@@ -76,6 +76,8 @@ export class DiveAudio{
   // One gentle knock in the last second, only if the local diver has not chosen.
   // Mark all transitions even while a result cue owns the audio, so nothing queues up.
   const clockKey=this.dive+":"+s.turn;
+  // A quiet approach cue once per checkpoint; never interrupt a resolved outcome.
+  if(moving&&this.motionTurn!==clockKey){this.motionTurn=clockKey;if(f<.25&&now>=this.priorityUntil&&now>=this.quietUntil&&this.beginCue(300))this.play("bubble",.72,.11,.02);}
   if(me?.status==="aboard"&&remain<=1100&&this.clockKey!==clockKey){this.clockKey=clockKey;if(!s.ownChoice?.choice&&now>=this.quietUntil)this.cue("clock")}
   if(level!==this.damage){const prior=this.damage;this.damage=level;if(me?.status==="aboard"&&prior>=0&&level>=2&&level>prior&&remain>1600&&now>=this.quietUntil)this.cue("creak")}
   if(now<this.quietUntil||now<this.noteAt)return;

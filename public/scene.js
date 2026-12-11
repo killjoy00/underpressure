@@ -178,6 +178,21 @@ function abyss(c,t,scroll){
 }
 // Public-depth travel. The sea moves UP relative to a descending vessel.
 // Depth is monotonic within a dive; no time-driven fake advancement.
+// Presentation only: public phase, clock, and resolved escapes/collapse.
+export function checkpointBeat(phase,fraction,age,escaped,imploded){
+ if(phase==="lobby")return "ready";
+ if(escaped>0&&age<.45)return "release";
+ if(imploded)return "collapse";
+ if(escaped>0&&age<2.15)return "release";
+ if(phase==="dive")return fraction<.25?"approach":"decision";
+ return "complete";
+}
+export function checkpointCaption(beat,count){
+ return {ready:"Ready room",approach:"Approaching checkpoint",decision:"Checkpoint · choose now",release:count+" pod"+(count===1?"":"s")+" released",collapse:"Hull collapsed",complete:"Dive complete"}[beat];
+}
+export function visiblePods(ids,own){
+ return [...ids].sort((a,b)=>a===b?0:a===own?-1:b===own?1:a.localeCompare(b)).slice(0,12);
+}
 export function diveMotion(depth,fraction=0,active=true,reduced=false){
  const d=Math.max(0,Number(depth)-100),f=clamp(fraction),pulse=active?Math.sin(Math.PI*clamp(f/.30)):0;
  return {travel:(reduced?Math.floor(d/100)*100:d)*1.8,pulse:reduced?0:pulse,tilt:reduced?0:active?.105+pulse*.15:0,drop:reduced?0:active?8+pulse*15:0,dark:clamp(d/650)};
@@ -313,7 +328,7 @@ function collapseCloud(c,x,y,width,height,burst,a){if(a>=1||burst<=0)return;cons
 export class DiveScene{
  constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext("2d");this.motion=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches??false;this.reset()}
  reset(){this.key="";this.pods=[];this.impact=-1e9;this.me=null;this.diveKey="";this.lastDraw=0;this.focus="";this.emotions=new Map();this.reactionId=0;this.escapeAt=-1e9;this.seatPositions=new Map();this.seatTargets="";this.seatFrom=new Map();this.seatChanged=0}
- receive(s,id){this.me=id;for(const m of s.messages||[]){if(m.id>this.reactionId){this.reactionId=m.id;this.emotions.set(m.player,{code:m.code,until:performance.now()+1600})}}const dive=s.match+":"+s.round;if(dive!==this.diveKey){this.pods=[];this.impact=-1e9;this.diveKey=dive;this.focus="";this.seatPositions.clear();this.seatTargets="";this.seatFrom.clear()}const k=eventKey(s);if(k&&k!==this.key){const now=performance.now();if(s.last.escaped.length)this.escapeAt=now;const escaped=[...s.last.escaped].sort((a,b)=>a===this.me?-1:b===this.me?1:a.localeCompare(b));this.pods=escaped.map((id,i)=>{const player=s.players.find(p=>p.id===id);return {start:now+(i%12)*45,x:130+(i%12)*65,color:crewColor(id,player?.appearance?.suit),style:player?.appearance?.pod,player,lane:Math.floor(i/12),index:i,own:id===this.me}});if(s.last.imploded)this.impact=now}this.key=k}
+ receive(s,id){this.me=id;for(const m of s.messages||[]){if(m.id>this.reactionId){this.reactionId=m.id;this.emotions.set(m.player,{code:m.code,until:performance.now()+1600})}}const dive=s.match+":"+s.round;if(dive!==this.diveKey){this.pods=[];this.impact=-1e9;this.diveKey=dive;this.focus="";this.seatPositions.clear();this.seatTargets="";this.seatFrom.clear()}const k=eventKey(s);if(k&&k!==this.key){const now=performance.now();if(s.last.escaped.length)this.escapeAt=now;const escaped=visiblePods(s.last.escaped,this.me);this.pods=escaped.map((id,i)=>{const player=s.players.find(p=>p.id===id);return {start:now+(i%12)*45,x:130+(i%12)*65,color:crewColor(id,player?.appearance?.suit),style:player?.appearance?.pod,player,lane:Math.floor(i/12),index:i,own:id===this.me}});if(s.last.imploded)this.impact=now+(s.last.escaped.length?450:0)}this.key=k}
  draw(s,fraction){
   const canvas=this.canvas,c=this.ctx;if(!c||!canvas.clientWidth||!canvas.clientHeight)return;
   const now=performance.now();if(now-this.lastDraw<33)return;this.lastDraw=now;
@@ -371,12 +386,14 @@ export function drawExterior(canvas,s,fraction,scene){
  const vh=1000*h/w;c.setTransform(w/1000,0,0,w/1000,0,0);const t=scene.motion?0:now/1000,d=s.phase==="dive"?s.depth+fraction*100:s.last?.imploded?s.depth+100:s.depth,failed=s.phase!=="dive"&&s.last?.imploded,collapse=collapsePose((now-scene.impact)/1000,scene.motion);
  const travel=diveMotion(d,fraction,s.phase==="dive",scene.motion);const isHome=canvas.id==="lobbyScene";
  c.save();c.beginPath();c.rect(0,0,1000,vh);c.clip();ocean(c,d,t,s.round||1,scene.motion,Math.max(vh,260));
- const vehicleScale=Math.min(isHome?1.95:1.55,vh/180),y=vh*.55+Math.sin(t*1.5)*3+travel.drop*vehicleScale*.75,x=470;
+ const count=s.last?.escaped?.length||0,age=(now-Math.max(scene.escapeAt,scene.impact-(count?450:0)))/1000,beat=checkpointBeat(s.phase,fraction,age,count,!!s.last?.imploded);
+ const pull=!scene.motion&&(beat==="release"||beat==="collapse")?Math.sin(Math.PI*clamp(age/2.15))*.14:0;
+ const vehicleScale=Math.min(isHome?1.95:1.55,vh/180)*(1-pull),y=vh*.55+Math.sin(t*1.5)*3+travel.drop*vehicleScale*.75,x=470,tilt=travel.tilt+Math.sin(t*.8)*.018;
  // Narrow lamp beam appears at depth, illuminating suspended silt.
- if(!failed){const beam=c.createRadialGradient(x+192,y,5,x+270,y+25,370);beam.addColorStop(0,"#fff0ba99");beam.addColorStop(1,"#fff0ba00");c.save();c.globalAlpha=.22+travel.dark*.63;poly(c,[[x+140,y-8],[1000,y-105],[1000,y+160],[x+140,y+15]],"#ecdba81d");c.fillStyle=beam;c.beginPath();c.moveTo(x+140,y);c.lineTo(1000,y-100);c.lineTo(1000,y+175);c.closePath();c.fill();c.restore()}
- canvas.dataset.travel=travel.travel.toFixed(1);canvas.dataset.depth=d.toFixed(1);canvas.dataset.pose=travel.tilt.toFixed(3);canvas.dataset.darkness=travel.dark.toFixed(3);
+ if(!failed){c.save();c.translate(x,y);c.scale(vehicleScale,vehicleScale);c.rotate(tilt);const beam=c.createRadialGradient(151,-4,4,285,20,370);beam.addColorStop(0,"#fff0ba99");beam.addColorStop(1,"#fff0ba00");c.globalAlpha=.22+travel.dark*.63;poly(c,[[150,-10],[620,-110],[620,160],[150,6]],"#ecdba81d");c.fillStyle=beam;c.beginPath();c.moveTo(150,-4);c.lineTo(620,-110);c.lineTo(620,160);c.closePath();c.fill();c.restore()}
+ canvas.dataset.beat=beat;canvas.dataset.travel=travel.travel.toFixed(1);canvas.dataset.depth=d.toFixed(1);canvas.dataset.pose=travel.tilt.toFixed(3);canvas.dataset.darkness=travel.dark.toFixed(3);
  if(!failed||collapse.showHull){
-  c.save();c.translate(x,y);c.scale(vehicleScale,vehicleScale);if(failed){c.scale(collapse.scale,Math.max(.025,collapse.scale*.94));c.rotate(-.09*collapse.squeeze)}else c.rotate(travel.tilt+Math.sin(t*.8)*.018);
+  c.save();c.translate(x,y);c.scale(vehicleScale,vehicleScale);if(failed){c.scale(collapse.scale,Math.max(.025,collapse.scale*.94));c.rotate(-.09*collapse.squeeze)}else c.rotate(tilt);
   oval(c,12,40,134,13,"#1e526b55");poly(c,[[-145,-12],[-186,-36],[-176,0],[-186,35],[-145,13]],"#edc28b","#426c80",3);
   rr(c,-145,-45,290,89,44,gradient(c,0,-45,0,44,[[0,"#fff2c6"],[.3,"#f3cf82"],[1,"#d79863"]]),"#426c80",4);
   rr(c,-63,-71,98,30,12,"#78c7ce","#426c80",3);rr(c,-21,-91,20,23,5,"#f7ddb2","#426c80",3);rr(c,-19,-95,46,13,5,"#8bcfd3","#426c80",3);
