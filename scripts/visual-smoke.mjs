@@ -14,6 +14,7 @@ try {
   const page=await browser.newPage({viewport,deviceScaleFactor:1,isMobile:label==="mobile",hasTouch:label==="mobile"});
   page.on("pageerror",e=>{errors.push(e.message);console.error("Browser error:",e.message)});
   page.on("response",r=>{if(r.status()>=500)errors.push(r.status()+" "+r.url())});
+  const moduleResponse=await page.request.get(url+"/rescue-view.js");assert.equal(moduleResponse.status(),200,"Rescue presentation module must be served");assert.match(moduleResponse.headers()["content-type"],/javascript/);
   await page.goto(url);
   await page.locator("#diveButton").waitFor({state:"visible"});
   await page.waitForFunction(()=>{const c=document.querySelector("#lobbyScene");return c.width>0&&c.getContext("2d").getImageData(20,20,1,1).data[3]>0});
