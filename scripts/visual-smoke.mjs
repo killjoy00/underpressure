@@ -30,6 +30,10 @@ try {
   await page.screenshot({path:"visual-playtest/"+label+"-dive.png",fullPage:true});
   await page.locator("#escape").click();
   await page.waitForFunction(()=>/^[12] points$/.test(document.querySelector("#total").textContent),{},{timeout:12000});
+  await page.locator("#diveSummary").waitFor({state:"visible"});
+  assert.equal(await page.locator("#liveChatter").count(),0,"Chat must not cover the cabin or exterior");
+  assert.equal(await page.locator("#diveSummary").evaluate(el=>getComputedStyle(el).opacity),"1","Cash-out receipt must be readable immediately");
+  assert.equal(await page.locator("#diveSummary").evaluate(el=>getComputedStyle(el).animationName),"none");
   await page.screenshot({path:"visual-playtest/"+label+"-escaped.png",fullPage:true});
   assert.equal(await page.locator("#diveSummary").isVisible(),true);
   await page.close();
@@ -40,10 +44,16 @@ try {
  fixture.on("pageerror",e=>errors.push(e.message));
  await fixture.addInitScript(()=>localStorage.setItem("up-session",JSON.stringify({code:"123456",key:"fixture",id:"you"})));
  let fixturePhase="dive",fixtureDepth=600;const start=Date.now();
- await fixture.route("**/api/rooms/123456/state",route=>{const now=Date.now(),failed=fixturePhase==="break";return route.fulfill({json:{serverNow:now,capacity:12,host:"you",phase:fixturePhase,match:1,round:4,rounds:6,turn:fixtureDepth/100-1,depth:fixtureDepth,points:fixtureDepth===600?21:28,nextPoints:fixtureDepth===600?28:36,started:now-2500,deadline:now+4000,revision:fixtureDepth+(failed?1:0),last:failed?{depth:700,at:start+1000,escaped:[],lost:["you"],imploded:true}:{depth:500,at:start,escaped:["p1","p2"],lost:[],imploded:false},players:[{id:"you",name:"Captain",total:19,earned:0,status:failed?"lost":"aboard"},{id:"p1",name:"Fin",total:32,earned:15,status:"escaped"},{id:"p2",name:"Bubble",total:25,earned:15,status:"escaped"}],ownChoice:null}})});
+ await fixture.route("**/api/rooms/123456/state",route=>{const now=Date.now(),failed=fixturePhase==="break";return route.fulfill({json:{serverNow:now,capacity:12,host:"you",phase:fixturePhase,match:1,round:4,rounds:6,turn:fixtureDepth/100-1,depth:fixtureDepth,points:fixtureDepth===600?21:28,nextPoints:fixtureDepth===600?28:36,started:now-2500,deadline:now+4000,revision:fixtureDepth+(failed?1:0),last:failed?{depth:700,at:start+1000,escaped:[],lost:["you"],imploded:true}:{depth:500,at:start,escaped:["p1","p2"],lost:[],imploded:false},players:[{id:"you",name:"Captain",total:19,earned:0,status:failed?"lost":"aboard"},{id:"p1",name:"Fin",total:32,earned:15,status:"escaped"},{id:"p2",name:"Bubble",total:25,earned:15,status:"escaped"}],messages:[{id:"fixture-chatter",player:"p1",code:"chicken",at:now}],ownChoice:null}})});
  await fixture.goto(url);
  await fixture.locator("#soloBadge").waitFor({state:"visible"});
  assert.equal(await fixture.locator("#eventBanner").isVisible(),false,"No banner collision during solo ride");
+ assert.equal(await fixture.locator("#liveChatter").count(),0);
+ await fixture.locator("#chatButton").click();
+ await fixture.locator("#feed").waitFor({state:"visible"});
+ assert.match(await fixture.locator("#feed").innerText(),/Fin\s*Chicken!/);
+ await fixture.locator("#chatButton").click();
+ await fixture.locator("#ocean").waitFor({state:"visible"});
  await fixture.waitForFunction(()=>{const c=document.querySelector("#scene");return c.getContext("2d").getImageData(30,30,1,1).data[3]>0});
  assert.ok(Number(await fixture.locator("#diveExterior").getAttribute("data-darkness"))>.75);await fixture.screenshot({path:"visual-playtest/mobile-crush-zone-solo.png",fullPage:true});
  fixtureDepth=700;fixturePhase="break";

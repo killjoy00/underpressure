@@ -205,7 +205,7 @@ body:has(#lobby:not([hidden])) header .brand-subtitle{color:#b0c9ce;font-size:15
 #game #expeditionName{display:none!important}
 #travelStatus{position:absolute;bottom:5px;left:8px;font-size:11px;font-weight:750;color:#fff;background:#0a2333c9;border-radius:5px;padding:3px 6px;pointer-events:none}
 #travelStatus:empty{display:none}
-#game #liveChatter{top:auto;bottom:5px;max-width:85%;font-size:12px}
+
 #game #soloBadge,#game #fewBadge{top:8px;right:8px;bottom:auto;left:auto;transform:none;max-width:70%;padding:5px 9px;font-size:12px}
 #gameAux #outsideView{height:100%;display:flex;flex-direction:column}
 #gameAux #outsideScene{flex:1;min-height:0;aspect-ratio:auto;width:100%;height:100%}
@@ -239,3 +239,7 @@ body:has(#lobby:not([hidden])) header .brand-subtitle{color:#b0c9ce;font-size:15
 #game .dive-cabin canvas{object-fit:contain}
 #game[data-choosing=true] #travelStatus{background:#0a2333bb}
 #lobby .home-dive:focus-visible,#lobby .home-nav button:focus-visible{outline-color:#f9de9c!important;box-shadow:none!important}
+
+/* Descent outcome readability: chat belongs in its own view. */
+#game #status{color:#e4f0ea}
+#game #diveSummary.receipt-arrive{animation:none;opacity:1;transform:none}
