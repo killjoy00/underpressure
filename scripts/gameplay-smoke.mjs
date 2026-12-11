@@ -33,7 +33,7 @@ try{
  assert.equal((await act(late,"choice",{match:1,round:1,turn:0,choice:"stay",seq:1})).ok,false);
  await host.locator("#soloBadge").waitFor({state:"visible",timeout:12000});
  assert.match(await host.locator("#soloBadge").textContent(),/LAST ABOARD/);
- await rescued.locator("#rescueButton").waitFor({state:"visible",timeout:8000});await rescued.locator("#rescueButton").click();await rescued.locator("#partyOcean").waitFor({state:"visible",timeout:4000});assert.ok(await rescued.locator("#partyScene").evaluate(c=>c.width>0&&c.height>0));await rescued.locator("[data-party-code=heart]").click();
+ await rescued.locator("#rescueButton").waitFor({state:"visible",timeout:8000});await rescued.locator("#rescueLive").waitFor({state:"visible",timeout:4000});assert.match(await rescued.locator("#rescueLiveStatus").textContent(),/pts to bank/);assert.match(await rescued.locator("#rescueStandings").textContent(),/You: #/);await rescued.locator("#rescueButton").click();assert.equal(await rescued.locator("#game").getAttribute("data-view"),"cabin");await rescued.locator("#rescueButton").click();await rescued.locator("#partyOcean").waitFor({state:"visible",timeout:4000});assert.ok(await rescued.locator("#partyScene").evaluate(c=>c.width>0&&c.height>0));await rescued.locator("[data-party-code=heart]").click();
  await host.waitForFunction(()=>document.querySelector("#feed").textContent.includes("Heart"));
  assert.equal(await host.locator("#liveChatter").count(),0,"Spectator reactions must not cover the dive scene");
  // Reconnect the actual host while the sole survivor. The secret choice and chosen look remain valid.

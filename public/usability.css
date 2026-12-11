@@ -243,3 +243,14 @@ body:has(#lobby:not([hidden])) header .brand-subtitle{color:#b0c9ce;font-size:15
 /* Descent outcome readability: chat belongs in its own view. */
 #game #status{color:#e4f0ea}
 #game #diveSummary.receipt-arrive{animation:none;opacity:1;transform:none}
+
+/* Rescue is a live observation view first; celebration and fixed reactions remain optional below. */
+#rescueLive{border:1px solid #a4c5bf;border-radius:10px;padding:6px;margin:4px 0;background:#e5f1e8}
+.rescue-live-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;line-height:1.25;color:#244b5b}
+#rescueLiveClock{white-space:nowrap;font-variant-numeric:tabular-nums}
+#rescueLiveScene{display:block;width:100%;height:clamp(86px,18vh,150px);border-radius:8px;margin:4px 0}
+#rescueFollowAll{min-height:44px;width:100%;font-size:13px}
+#rescueFollowAll[aria-pressed=true]{background:#e4edce;color:#244b5b}
+.admission-status:empty{display:none}
+.admission-status{margin:0;font-size:13px;color:#244b5b}
+@media(max-height:430px){#rescueLiveScene{height:86px}}
