@@ -1,0 +1,71 @@
+name: Deep Trouble iOS runtime acceptance
+on:
+  push:
+    branches: [qa/deep-trouble-ios-runtime-6077b04d]
+    paths: ['.github/workflows/deep-trouble-ios-runtime.yml', 'scripts/ios-runtime-qa.*']
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: github.repository == 'killjoy00/underpressure' && github.ref == 'refs/heads/qa/deep-trouble-ios-runtime-6077b04d'
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      GAME_API_URL: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact candidate source, QA-only diff
+        run: |
+          set -euo pipefail
+          git cat-file -e 6077b04d0c4e8f97b05870e33d0361f45ecae04c^{commit}
+          git merge-base --is-ancestor 6077b04d0c4e8f97b05870e33d0361f45ecae04c HEAD
+          git diff --exit-code 6077b04d0c4e8f97b05870e33d0361f45ecae04c HEAD -- public src capacitor.config.json package.json package-lock.json scripts/prepare-mobile.mjs scripts/brand-native.mjs
+          mkdir -p runtime-evidence
+          echo '6077b04d0c4e8f97b05870e33d0361f45ecae04c' > runtime-evidence/source-sha.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run native:ios
+      - run: node scripts/brand-native.mjs ios
+      - name: Add isolated native test runner
+        run: |
+          ruby -e "require 'xcodeproj'" || gem install xcodeproj --no-document
+          ruby scripts/ios-runtime-qa.rb
+          xcodebuild -list -project ios/App/App.xcodeproj
+      - name: Select and boot a real iOS simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available -j > runtime-evidence/devices.json
+          id=$(python3 -c 'import json; d=json.load(open("runtime-evidence/devices.json"))["devices"]; print(next(x["udid"] for k in sorted(d,reverse=True) if "iOS" in k for x in d[k] if x.get("isAvailable") and x["name"].startswith("iPhone")))')
+          echo "SIM_ID=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id" || xcrun simctl list devices booted | grep -F "$id"
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl status_bar "$id" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100 || true
+      - name: Native WebKit interaction and screenshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme DeepTroubleRuntimeQA -configuration Debug -destination "platform=iOS Simulator,id=$SIM_ID" -derivedDataPath ios-runtime-build -parallel-testing-enabled NO -resultBundlePath runtime-evidence/DeepTrouble.xcresult CODE_SIGNING_ALLOWED=NO test 2>&1 | tee runtime-evidence/xcodebuild.log
+          grep -F 'DT_NATIVE_RUNTIME_PASS' runtime-evidence/xcodebuild.log
+      - name: Collect native runtime evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p runtime-evidence/attachments
+          if [ -d runtime-evidence/DeepTrouble.xcresult ]; then
+            xcrun xcresulttool export attachments --path runtime-evidence/DeepTrouble.xcresult --output-path runtime-evidence/attachments || true
+          fi
+          if [ -n "${SIM_ID:-}" ]; then
+            xcrun simctl io "$SIM_ID" screenshot runtime-evidence/final-screen.png || true
+            xcrun simctl shutdown "$SIM_ID" || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deep-trouble-ios-runtime-evidence
+          path: runtime-evidence/
+          if-no-files-found: warn
