@@ -1,0 +1,46 @@
+name: Deep Trouble candidate multiplayer compatibility
+on:
+  push:
+    branches: [qa/deep-trouble-multiplayer-6077b04d]
+    paths: ['.github/workflows/deep-trouble-candidate-multiplayer.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'killjoy00/underpressure' && github.ref == 'refs/heads/qa/deep-trouble-multiplayer-6077b04d'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify candidate and live backend compatibility without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code 6077b04d0c4e8f97b05870e33d0361f45ecae04c HEAD -- public src edge capacitor.config.json scripts/prepare-mobile.mjs scripts/edge-live-smoke.mjs
+          export GAME_API_URL="$(jq -er .origin edge/live-release.json)"
+          export EXPECTED_SHA="$(jq -er .source_sha edge/live-release.json)"
+          test "$GAME_API_URL" = "https://deep-trouble-multiplayer.killjoy00.workers.dev"
+          test "$EXPECTED_SHA" = "9c96c9aed6e194f35afeb1a15c9f63a98c085680"
+          git diff --exit-code "$EXPECTED_SHA" 6077b04d0c4e8f97b05870e33d0361f45ecae04c -- edge/worker.mjs edge/room.mjs src/match.mjs
+          mkdir -p multiplayer-evidence
+          curl --fail --silent --show-error --max-time 20 "$GAME_API_URL/health" | tee multiplayer-evidence/health.json
+          jq -e --arg sha "$EXPECTED_SHA" '.ok==true and .service=="deep-trouble-multiplayer" and .storage=="durable-room-sqlite" and .revision==$sha' multiplayer-evidence/health.json
+          # Existing bounded three-client private-room test cleans up all sessions.
+          node scripts/edge-live-smoke.mjs | tee multiplayer-evidence/smoke.json
+          jq -e '.ok and .privateChoiceIsolation and .deadlineAdvanced and .reconnect and .invalidTokenRejected' multiplayer-evidence/smoke.json
+          # Build only the bundled assets with explicit verified online origin; no deployment or signing.
+          npm run build:mobile
+          node --input-type=module -e 'import assert from "node:assert/strict"; import {nativeBuild,onlineEndpoint} from "./dist/runtime-config.js"; assert.equal(nativeBuild,true); assert.equal(onlineEndpoint,process.env.GAME_API_URL); console.log("Verified native online origin:",onlineEndpoint)'
+          cp dist/runtime-config.js multiplayer-evidence/runtime-config.js
+          echo '6077b04d0c4e8f97b05870e33d0361f45ecae04c' > multiplayer-evidence/candidate-sha.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deep-trouble-candidate-multiplayer-evidence
+          path: multiplayer-evidence/
+          if-no-files-found: warn
