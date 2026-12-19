@@ -14,11 +14,15 @@ final class RuntimeTests: XCTestCase {
     private func button(_ prefix: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", prefix)).firstMatch
     }
+    // WKWebView exposes HTML buttons with aria-pressed as accessibility switches.
+    private func toggle(_ prefix: String) -> XCUIElement {
+        app.switches.matching(NSPredicate(format: "label BEGINSWITH[c] %@", prefix)).firstMatch
+    }
     private func text(_ prefix: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", prefix)).firstMatch
     }
-    private func tap(_ prefix: String, timeout: TimeInterval = 12) {
-        let b = button(prefix)
+    private func tap(_ prefix: String, asToggle: Bool = false, timeout: TimeInterval = 12) {
+        let b = asToggle ? toggle(prefix) : button(prefix)
         XCTAssertTrue(b.waitForExistence(timeout: timeout), "Missing button \(prefix)")
         XCTAssertTrue(b.isHittable, "Not hittable: \(prefix)")
         b.tap()
@@ -46,12 +50,12 @@ final class RuntimeTests: XCTestCase {
         capture("01-home-portrait")
         tap("Dive")
         tap("Practice with bots")
-        tap("Menu")
-        XCTAssertTrue(text("OFFLINE PRACTICE").waitForExistence(timeout: 15))
-        tap("Dive view")
+        XCTAssertTrue(text("READY ROOM").waitForExistence(timeout: 15))
+        XCTAssertTrue(text("Practice crew").exists)
+        XCTAssertTrue(text("1 human + 7 bots").exists)
         capture("02-offline-ready")
         tap("Start dive")
-        let stay = button("STAY"), escape = button("ESCAPE")
+        let stay = toggle("STAY"), escape = toggle("ESCAPE")
         XCTAssertTrue(escape.waitForExistence(timeout: 10))
         XCTAssertTrue(stay.isHittable && escape.isHittable)
         XCTAssertGreaterThanOrEqual(stay.frame.height, 44)
@@ -67,22 +71,22 @@ final class RuntimeTests: XCTestCase {
         capture("04-personal-result")
         // Escape in the first decision window, while bots remain aboard.
         // The app must auto-open Rescue: don't tap the tab to make this assertion pass.
-        let rescue = button("Rescue")
+        let rescue = toggle("Rescue")
         XCTAssertTrue(rescue.waitForExistence(timeout: 5), "Escape never exposed Rescue")
-        XCTAssertTrue(button("Watch crew").waitForExistence(timeout: 4), "Rescue did not open automatically")
+        XCTAssertTrue(toggle("Watch crew").waitForExistence(timeout: 4), "Rescue did not open automatically")
         XCTAssertTrue(text("You: #").waitForExistence(timeout: 4), "Missing personal Rescue standings")
         capture("05-live-rescue")
-        tap("Dive view")
-        tap("Outside")
+        tap("Dive view", asToggle: true)
+        tap("Outside", asToggle: true)
         capture("06-exterior")
-        tap("Dive view")
+        tap("Dive view", asToggle: true)
         print("DT_NATIVE_RESCUE_PASS")
         XCUIDevice.shared.orientation = .landscapeLeft
         // Observe the real next dive, with no game-clock or RNG instrumentation.
         XCTAssertTrue(text("DIVE 2/6").waitForExistence(timeout: 100))
-        XCTAssertTrue(button("ESCAPE").waitForExistence(timeout: 5))
+        XCTAssertTrue(toggle("ESCAPE").waitForExistence(timeout: 5))
         waitUntil("landscape controls", timeout: 3) {
-            self.button("ESCAPE").isHittable && self.button("STAY").isHittable
+            self.toggle("ESCAPE").isHittable && self.toggle("STAY").isHittable
         }
         capture("07-landscape-decision")
         // Do not rely on a second choice being timely after rotation; the first was checked.
