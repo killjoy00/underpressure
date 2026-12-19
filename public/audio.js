@@ -1,5 +1,5 @@
 // Actual recorded CC0 nylon guitar and upright piano. Four short original foley clips.
-// No continuous noise, waves, air loops, periodic splash effects, synth pings or alarm oscillators.
+// Quiet low-frequency motor/ballast ambience while descending; recorded cues remain primary.
 const bank={ "guitar-low":[48,"mp3"],"guitar-mid":[60,"mp3"],"guitar-high":[67,"mp3"],"piano-low":[48,"mp3"],"piano-mid":[60,"mp3"],"piano-high":[72,"mp3"],wood:[0,"wav"],bubble:[0,"wav"],creak:[0,"wav"],thump:[0,"wav"]};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Sparse single-instrument phrases, intentionally including long rests.
@@ -11,17 +11,19 @@ const scores={
 };
 export class DiveAudio{
  constructor(){this.muted=localStorage.getItem("up-muted")==="1";this.haptics=localStorage.getItem("up-haptics")!=="0";this.samples={};this.voices=new Map();this.reset()}
- reset(){this.step=0;this.noteAt=0;this.dive="";this.lastEvent="";this.phase="";this.damage=-1;this.clockKey="";this.mode="";this.quietUntil=0;this.priorityUntil=0;this.lastInput=-Infinity;this.stopVoices()}
+ reset(){this.step=0;this.noteAt=0;this.dive="";this.lastEvent="";this.phase="";this.damage=-1;this.clockKey="";this.mode="";this.quietUntil=0;this.priorityUntil=0;this.lastInput=-Infinity;this.motionTurn="";this.setMotor(0,100);this.stopVoices()}
  stopVoices(fade=0){for(const [v,g] of this.voices||[])try{if(fade&&this.ctx){const t=this.ctx.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.012);v.stop(t+fade)}else v.stop()}catch{}this.voices?.clear()}
  unlock(){if(this.muted)return;try{const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return;if(!this.ctx){
   this.ctx=new A();this.bus=this.ctx.createGain();this.bus.gain.value=.58;
   this.music=this.ctx.createGain();this.music.gain.value=.42;this.fx=this.ctx.createGain();this.fx.gain.value=.46;this.music.connect(this.bus);this.fx.connect(this.bus);
   const filter=this.ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=2400;filter.Q.value=.5;this.bus.connect(filter);
+  this.motorGain=this.ctx.createGain();this.motorGain.gain.value=0;this.motorGain.connect(this.bus);this.motor=this.ctx.createOscillator();this.motor.type="sine";this.motor.frequency.value=47;this.motor.connect(this.motorGain);this.motor.start();
   const compressor=this.ctx.createDynamicsCompressor();compressor.threshold.value=-17;compressor.ratio.value=2.4;compressor.attack.value=.035;compressor.release.value=.25;filter.connect(compressor);compressor.connect(this.ctx.destination);
   this.loading=Promise.all(Object.entries(bank).map(async([key,[root,ext]])=>{try{const r=await fetch(new URL("./sounds/"+key+"."+ext,import.meta.url));if(!r.ok)throw Error(r.status);const data=await this.ctx.decodeAudioData(await r.arrayBuffer());let peak=.02;for(let ch=0;ch<data.numberOfChannels;ch++){const d=data.getChannelData(ch);for(let i=0;i<Math.min(d.length,data.sampleRate*1.5);i++)peak=Math.max(peak,Math.abs(d[i]))}this.samples[key]={data,root,normal:Math.min(6,.72/peak)}}catch(e){console.warn("Sound asset unavailable:",key,String(e))}})).then(()=>{this.loaded=Object.keys(this.samples).length;document.documentElement.dataset.audioSamples=String(this.loaded)})
  }if(this.ctx.state==="suspended")this.ctx.resume().catch(()=>{})}catch{}}
+ setMotor(level,depth){if(!this.motorGain||!this.ctx)return;const t=this.ctx.currentTime;if(level===0&&this.lastMotorLevel===0)return;if(level!==0&&this.lastMotorLevel>0&&t-(this.lastMotorAt||0)<.08)return;this.lastMotorAt=t;this.lastMotorLevel=level;this.motorGain.gain.setTargetAtTime(this.muted?0:level,t,.22);this.motor.frequency.setTargetAtTime(49-clamp((depth-100)/700,0,1)*17,t,.28)}
  ready(){return !this.muted&&this.ctx?.state==="running"}
- mute(){this.muted=!this.muted;localStorage.setItem("up-muted",this.muted?"1":"0");if(this.bus)this.bus.gain.setTargetAtTime(this.muted?0:.58,this.ctx.currentTime,.035);if(this.muted)this.stopVoices();else this.unlock()}
+ mute(){this.muted=!this.muted;localStorage.setItem("up-muted",this.muted?"1":"0");if(this.bus)this.bus.gain.setTargetAtTime(this.muted?0:.58,this.ctx.currentTime,.035);if(this.muted){this.setMotor(0,100);this.stopVoices()}else this.unlock()}
  vibration(){this.haptics=!this.haptics;localStorage.setItem("up-haptics",this.haptics?"1":"0")}
  buzz(p){if(this.haptics&&!document.hidden)try{navigator.vibrate?.(p)}catch{}}
  play(key,pitch=1,volume=.15,delay=0,length=.9){
@@ -61,22 +63,26 @@ export class DiveAudio{
   else if(isNew){if(s.last.bonuses?.some(b=>b.id===id))this.cue("bonus");else if(s.last.escaped?.includes(id))this.cue("escape");else if(s.last.imploded)this.cue("boom");else if(s.last.escaped?.length)this.cue("otherEscape")}
   if(event)this.lastEvent=event;
   if(this.phase==="dive"&&s.phase!=="dive"&&!isNew&&s.phase!=="finished")this.stopVoices(.055);
+  if(s.phase!=="dive")this.setMotor(0,100);
   this.phase=s.phase;
  }
  tick(s,remain,id){
-  if(!this.ready()||s.phase!=="dive"||document.hidden)return;
+  if(!this.ready()||s.phase!=="dive"||document.hidden){this.setMotor(0,100);return;}
   const now=performance.now(),me=s.players.find(p=>p.id===id),aboard=s.players.filter(p=>p.status==="aboard").length,party=me?.status==="escaped";
   const live=s.depth+clamp(1-remain/(s.deadline-s.started||6500),0,1)*100,level=live>=650?4:live>=500?3:live>=350?2:live>=200?1:0;
+  const moving=me?.status==="aboard";const f=clamp(1-remain/(s.deadline-s.started||6500),0,1);this.setMotor(moving?.018+.024*Math.sin(Math.PI*clamp(f/.30,0,1)):0,live);
   const mode=party?"party":aboard===1?"solo":aboard<=4||level>=3?"few":"explore",score=scores[mode];
   if(mode!==this.mode){this.mode=mode;this.step=0;this.noteAt=Math.max(this.quietUntil,now+400)}
   // One gentle knock in the last second, only if the local diver has not chosen.
   // Mark all transitions even while a result cue owns the audio, so nothing queues up.
   const clockKey=this.dive+":"+s.turn;
+  // A quiet approach cue once per checkpoint; never interrupt a resolved outcome.
+  if(moving&&this.motionTurn!==clockKey){this.motionTurn=clockKey;if(f<.25&&now>=this.priorityUntil&&now>=this.quietUntil&&this.beginCue(300))this.play("bubble",.72,.11,.02);}
   if(me?.status==="aboard"&&remain<=1100&&this.clockKey!==clockKey){this.clockKey=clockKey;if(!s.ownChoice?.choice&&now>=this.quietUntil)this.cue("clock")}
   if(level!==this.damage){const prior=this.damage;this.damage=level;if(me?.status==="aboard"&&prior>=0&&level>=2&&level>prior&&remain>1600&&now>=this.quietUntil)this.cue("creak")}
   if(now<this.quietUntil||now<this.noteAt)return;
   const i=this.step++%score.notes.length,n=score.notes[i];this.noteAt=now+score.beat*1000;
   // One plucked note; no accompaniment, percussion bed, stacked chord, or ambient layer.
-  if(n)this.note(n,i%8===0?.29:.23,0,"guitar",score.beat*.76);
+  if(n)this.note(n-(party?0:level>=3?12:level>=1?5:0),i%8===0?.24:.19,0,"guitar",score.beat*.76);
  }
 }
