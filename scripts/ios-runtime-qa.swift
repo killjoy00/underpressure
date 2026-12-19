@@ -57,14 +57,11 @@ final class RuntimeTests: XCTestCase {
         tap("Start dive")
         let stay = toggle("STAY"), escape = toggle("ESCAPE")
         XCTAssertTrue(escape.waitForExistence(timeout: 10))
-        XCTAssertTrue(stay.isHittable && escape.isHittable)
-        XCTAssertGreaterThanOrEqual(stay.frame.height, 44)
-        XCTAssertGreaterThanOrEqual(escape.frame.height, 44)
-        XCTAssertFalse(stay.frame.intersects(escape.frame))
-        capture("03-portrait-decision")
-        // Tap real native WebKit accessibility controls before the actual 6.5s deadline.
+        // Keep XCTest frame queries and screenshots out of the timed decision window.
+        // A receipt alone is insufficient: timeout also defaults to Escape.
         escape.tap()
-        XCTAssertTrue(text("Accepted: Escape").waitForExistence(timeout: 4), "Choice did not become authoritative")
+        XCTAssertTrue(text("Accepted: Escape").waitForExistence(timeout: 3), "Explicit Escape did not become authoritative before the checkpoint")
+        capture("03-portrait-accepted")
         waitUntil("personal receipt", timeout: 15) {
             self.text("Escaped").exists || self.text("Solo launch").exists || self.text("Close call").exists
         }
@@ -74,6 +71,7 @@ final class RuntimeTests: XCTestCase {
         let rescue = toggle("Rescue")
         XCTAssertTrue(rescue.waitForExistence(timeout: 5), "Escape never exposed Rescue")
         XCTAssertTrue(toggle("Watch crew").waitForExistence(timeout: 4), "Rescue did not open automatically")
+        XCTAssertEqual(rescue.value as? String, "1", "Rescue tab not selected after Escape")
         XCTAssertTrue(text("You: #").waitForExistence(timeout: 4), "Missing personal Rescue standings")
         capture("05-live-rescue")
         tap("Dive view", asToggle: true)
@@ -88,6 +86,10 @@ final class RuntimeTests: XCTestCase {
         waitUntil("landscape controls", timeout: 3) {
             self.toggle("ESCAPE").isHittable && self.toggle("STAY").isHittable
         }
+        let stayFrame = stay.frame, escapeFrame = escape.frame
+        XCTAssertGreaterThanOrEqual(stayFrame.height, 44)
+        XCTAssertGreaterThanOrEqual(escapeFrame.height, 44)
+        XCTAssertFalse(stayFrame.intersects(escapeFrame))
         capture("07-landscape-decision")
         // Do not rely on a second choice being timely after rotation; the first was checked.
         print("DT_NATIVE_RUNTIME_PASS")
