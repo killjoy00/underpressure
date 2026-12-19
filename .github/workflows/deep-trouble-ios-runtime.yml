@@ -36,7 +36,9 @@ jobs:
           ruby scripts/ios-runtime-qa.rb
           xcodebuild -list -project ios/App/App.xcodeproj
           xcodebuild -project ios/App/App.xcodeproj -target DeepTroubleUITests -configuration Debug -sdk iphonesimulator -showBuildSettings > runtime-evidence/test-build-settings.txt
-          grep -Eq '^[[:space:]]*PRODUCT_NAME = DeepTroubleUITests
+          grep -Eq '^[[:space:]]*PRODUCT_NAME = DeepTroubleUITests$' runtime-evidence/test-build-settings.txt
+          grep -Eq '^[[:space:]]*FULL_PRODUCT_NAME = DeepTroubleUITests\.xctest$' runtime-evidence/test-build-settings.txt
+          grep -Eq '^[[:space:]]*EXECUTABLE_PATH = .*/DeepTroubleUITests$' runtime-evidence/test-build-settings.txt
       - name: Select and boot a real iOS simulator
         shell: bash
         run: |
@@ -53,113 +55,6 @@ jobs:
           set -euo pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme DeepTroubleRuntimeQA -configuration Debug -destination "platform=iOS Simulator,id=$SIM_ID" -derivedDataPath ios-runtime-build -parallel-testing-enabled NO -resultBundlePath runtime-evidence/DeepTrouble.xcresult CODE_SIGNING_ALLOWED=NO test 2>&1 | tee runtime-evidence/xcodebuild.log
           grep -F 'DT_NATIVE_RESCUE_PASS' runtime-evidence/xcodebuild.log
-          grep -F 'DT_NATIVE_RUNTIME_PASS' runtime-evidence/xcodebuild.log
-      - name: Collect native runtime evidence
-        if: always()
-        shell: bash
-        run: |
-          mkdir -p runtime-evidence/attachments
-          if [ -d runtime-evidence/DeepTrouble.xcresult ]; then
-            xcrun xcresulttool export attachments --path runtime-evidence/DeepTrouble.xcresult --output-path runtime-evidence/attachments || true
-          fi
-          if [ -n "${SIM_ID:-}" ]; then
-            xcrun simctl io "$SIM_ID" screenshot runtime-evidence/final-screen.png || true
-            xcrun simctl shutdown "$SIM_ID" || true
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: deep-trouble-ios-runtime-evidence
-          path: runtime-evidence/
-          if-no-files-found: warn
- runtime-evidence/test-build-settings.txt
-          grep -Eq '^[[:space:]]*FULL_PRODUCT_NAME = DeepTroubleUITests\.xctest
-      - name: Select and boot a real iOS simulator
-        shell: bash
-        run: |
-          set -euo pipefail
-          xcrun simctl list devices available -j > runtime-evidence/devices.json
-          id=$(python3 -c 'import json; d=json.load(open("runtime-evidence/devices.json"))["devices"]; print(next(x["udid"] for k in sorted(d,reverse=True) if "iOS" in k for x in d[k] if x.get("isAvailable") and x["name"].startswith("iPhone")))')
-          echo "SIM_ID=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id" || xcrun simctl list devices booted | grep -F "$id"
-          xcrun simctl bootstatus "$id" -b
-          xcrun simctl status_bar "$id" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100 || true
-      - name: Native WebKit interaction and screenshots
-        shell: bash
-        run: |
-          set -euo pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme DeepTroubleRuntimeQA -configuration Debug -destination "platform=iOS Simulator,id=$SIM_ID" -derivedDataPath ios-runtime-build -parallel-testing-enabled NO -resultBundlePath runtime-evidence/DeepTrouble.xcresult CODE_SIGNING_ALLOWED=NO test 2>&1 | tee runtime-evidence/xcodebuild.log
-          grep -F 'DT_NATIVE_RUNTIME_PASS' runtime-evidence/xcodebuild.log
-      - name: Collect native runtime evidence
-        if: always()
-        shell: bash
-        run: |
-          mkdir -p runtime-evidence/attachments
-          if [ -d runtime-evidence/DeepTrouble.xcresult ]; then
-            xcrun xcresulttool export attachments --path runtime-evidence/DeepTrouble.xcresult --output-path runtime-evidence/attachments || true
-          fi
-          if [ -n "${SIM_ID:-}" ]; then
-            xcrun simctl io "$SIM_ID" screenshot runtime-evidence/final-screen.png || true
-            xcrun simctl shutdown "$SIM_ID" || true
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: deep-trouble-ios-runtime-evidence
-          path: runtime-evidence/
-          if-no-files-found: warn
- runtime-evidence/test-build-settings.txt
-          grep -Eq '^[[:space:]]*EXECUTABLE_PATH = .*/DeepTroubleUITests
-      - name: Select and boot a real iOS simulator
-        shell: bash
-        run: |
-          set -euo pipefail
-          xcrun simctl list devices available -j > runtime-evidence/devices.json
-          id=$(python3 -c 'import json; d=json.load(open("runtime-evidence/devices.json"))["devices"]; print(next(x["udid"] for k in sorted(d,reverse=True) if "iOS" in k for x in d[k] if x.get("isAvailable") and x["name"].startswith("iPhone")))')
-          echo "SIM_ID=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id" || xcrun simctl list devices booted | grep -F "$id"
-          xcrun simctl bootstatus "$id" -b
-          xcrun simctl status_bar "$id" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100 || true
-      - name: Native WebKit interaction and screenshots
-        shell: bash
-        run: |
-          set -euo pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme DeepTroubleRuntimeQA -configuration Debug -destination "platform=iOS Simulator,id=$SIM_ID" -derivedDataPath ios-runtime-build -parallel-testing-enabled NO -resultBundlePath runtime-evidence/DeepTrouble.xcresult CODE_SIGNING_ALLOWED=NO test 2>&1 | tee runtime-evidence/xcodebuild.log
-          grep -F 'DT_NATIVE_RUNTIME_PASS' runtime-evidence/xcodebuild.log
-      - name: Collect native runtime evidence
-        if: always()
-        shell: bash
-        run: |
-          mkdir -p runtime-evidence/attachments
-          if [ -d runtime-evidence/DeepTrouble.xcresult ]; then
-            xcrun xcresulttool export attachments --path runtime-evidence/DeepTrouble.xcresult --output-path runtime-evidence/attachments || true
-          fi
-          if [ -n "${SIM_ID:-}" ]; then
-            xcrun simctl io "$SIM_ID" screenshot runtime-evidence/final-screen.png || true
-            xcrun simctl shutdown "$SIM_ID" || true
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: deep-trouble-ios-runtime-evidence
-          path: runtime-evidence/
-          if-no-files-found: warn
- runtime-evidence/test-build-settings.txt
-      - name: Select and boot a real iOS simulator
-        shell: bash
-        run: |
-          set -euo pipefail
-          xcrun simctl list devices available -j > runtime-evidence/devices.json
-          id=$(python3 -c 'import json; d=json.load(open("runtime-evidence/devices.json"))["devices"]; print(next(x["udid"] for k in sorted(d,reverse=True) if "iOS" in k for x in d[k] if x.get("isAvailable") and x["name"].startswith("iPhone")))')
-          echo "SIM_ID=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id" || xcrun simctl list devices booted | grep -F "$id"
-          xcrun simctl bootstatus "$id" -b
-          xcrun simctl status_bar "$id" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100 || true
-      - name: Native WebKit interaction and screenshots
-        shell: bash
-        run: |
-          set -euo pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme DeepTroubleRuntimeQA -configuration Debug -destination "platform=iOS Simulator,id=$SIM_ID" -derivedDataPath ios-runtime-build -parallel-testing-enabled NO -resultBundlePath runtime-evidence/DeepTrouble.xcresult CODE_SIGNING_ALLOWED=NO test 2>&1 | tee runtime-evidence/xcodebuild.log
           grep -F 'DT_NATIVE_RUNTIME_PASS' runtime-evidence/xcodebuild.log
       - name: Collect native runtime evidence
         if: always()
