@@ -9,6 +9,7 @@ test = project.new_target(:ui_test_bundle, 'DeepTroubleUITests', :ios, '15.0')
 test.add_dependency(app)
 test.build_configurations.each do |config|
   config.build_settings.merge!({
+    'PRODUCT_NAME' => test.name,
     'PRODUCT_BUNDLE_IDENTIFIER' => 'com.rsm.underpressure.uitests',
     'GENERATE_INFOPLIST_FILE' => 'YES',
     'SWIFT_VERSION' => '5.0',

@@ -46,7 +46,9 @@ final class RuntimeTests: XCTestCase {
         capture("01-home-portrait")
         tap("Dive")
         tap("Practice with bots")
+        tap("Menu")
         XCTAssertTrue(text("OFFLINE PRACTICE").waitForExistence(timeout: 15))
+        tap("Dive view")
         capture("02-offline-ready")
         tap("Start dive")
         let stay = button("STAY"), escape = button("ESCAPE")
@@ -63,19 +65,22 @@ final class RuntimeTests: XCTestCase {
             self.text("Escaped").exists || self.text("Solo launch").exists || self.text("Close call").exists
         }
         capture("04-personal-result")
-        if button("Rescue").exists {
-            XCTAssertTrue(text("You: #").waitForExistence(timeout: 4))
-            XCTAssertTrue(button("Watch crew").exists)
-            capture("05-live-rescue")
-            tap("Rescue")
-            tap("Outside")
-            capture("06-exterior")
-            tap("Dive view")
-        }
+        // Escape in the first decision window, while bots remain aboard.
+        // The app must auto-open Rescue: don't tap the tab to make this assertion pass.
+        let rescue = button("Rescue")
+        XCTAssertTrue(rescue.waitForExistence(timeout: 5), "Escape never exposed Rescue")
+        XCTAssertTrue(button("Watch crew").waitForExistence(timeout: 4), "Rescue did not open automatically")
+        XCTAssertTrue(text("You: #").waitForExistence(timeout: 4), "Missing personal Rescue standings")
+        capture("05-live-rescue")
+        tap("Dive view")
+        tap("Outside")
+        capture("06-exterior")
+        tap("Dive view")
+        print("DT_NATIVE_RESCUE_PASS")
+        XCUIDevice.shared.orientation = .landscapeLeft
         // Observe the real next dive, with no game-clock or RNG instrumentation.
         XCTAssertTrue(text("DIVE 2/6").waitForExistence(timeout: 100))
         XCTAssertTrue(button("ESCAPE").waitForExistence(timeout: 5))
-        XCUIDevice.shared.orientation = .landscapeLeft
         waitUntil("landscape controls", timeout: 3) {
             self.button("ESCAPE").isHittable && self.button("STAY").isHittable
         }
