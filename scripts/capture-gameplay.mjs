@@ -31,7 +31,14 @@ try{
   window.endDemoAudio=()=>new Promise(resolve=>{const r=window.demoRecorder;if(!r){resolve(null);return}r.onstop=async()=>{const blob=new Blob(window.demoChunks,{type:"audio/webm"});const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(",")[1]);reader.readAsDataURL(blob)};r.stop()});
  });
  recStart=Date.now();page=await context.newPage();video=page.video();page.on("pageerror",e=>errors.push(e.message));await page.goto(url);
- await page.locator("#name").fill("Captain Otter");await page.locator("#wardrobeButton").click();await page.locator('[data-tab="accessory"]').click();await page.locator("#wardrobeOptions button").filter({hasText:"Captain"}).click();await page.locator("#applyLook").click();
+ // Use the visible lobby flow; the name, wardrobe and room controls are in dialogs.
+ await page.locator("#openProfile").click();
+ await page.locator("#name").fill("Captain Otter");
+ await page.locator("[data-close=profileDialog]").click();
+ await page.locator("#lockerButton").click();
+ await page.locator("#wardrobeButton").click();await page.locator('[data-tab="accessory"]').click();await page.locator("#wardrobeOptions button").filter({hasText:"Captain"}).click();await page.locator("#applyLook").click();
+ await page.locator("[data-close=lockerMenu]").click();
+ await page.locator("#crewButton").click();
  await page.locator("#create").click();await page.locator("#game").waitFor({state:"visible"});const host=await page.evaluate(()=>JSON.parse(localStorage.getItem("up-session")));
  const names=["Fin","Miso","Pebble","Bubbles","Pip","Waffles","Shelly"];
  const animals=["shark","cat","penguin","axolotl","rabbit","octopus","turtle"],suits=["sky","coral","mint","lavender","rose","plum","lime"];
